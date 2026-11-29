@@ -796,6 +796,59 @@ describe('HU-08 · Bitácora de monitoreo (Sprint 3 · RN-12)', () => {
   });
 });
 
+describe('HU-09 · Dashboard gerencial (Sprint 4)', () => {
+  const mes = () => hoy().slice(0, 7);
+  const sumar = lista => Math.round(lista.reduce((s, x) => s + x.total, 0) * 100) / 100;
+
+  test('CP-31 · solo GERENCIA ve el dashboard', async () => {
+    for (const rol of ['caja', 'operativo']) {
+      assert.equal((await api('GET', '/api/dashboard', { token: tokens[rol] })).status, 403, rol);
+    }
+    const r = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    assert.equal(r.datos.mes, mes());
+  });
+
+  test('CP-32 · los ingresos del mes cuadran por día, por medio y por tipo de vehículo', async () => {
+    const { datos: d } = await api('GET', `/api/dashboard?mes=${mes()}`, { token: tokens.gerencia });
+    assert.ok(d.ingresos.total > 0);
+    assert.equal(sumar(d.ingresos.por_dia), d.ingresos.total);
+    assert.equal(sumar(d.ingresos.por_medio), d.ingresos.total);
+    assert.equal(sumar(d.ingresos.por_tipo_vehiculo), d.ingresos.total);
+    // Coincide con el cuadre de caja de hoy (todos los pagos de prueba se hicieron hoy)
+    const cuadre = await api('GET', '/api/caja/cuadre', { token: tokens.gerencia });
+    assert.equal(d.ingresos.por_dia.find(x => x.fecha === hoy()).total, cuadre.datos.total);
+  });
+
+  test('CP-33 · morosidad con la fecha del último pago de cada abonado', async () => {
+    const { datos: d } = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    const listado = await api('GET', '/api/abonados', { token: tokens.gerencia });
+    const conDeuda = listado.datos.filter(a => a.saldo_pendiente > 0 || a.estado === 'VENCIDO');
+    assert.equal(d.morosidad.morosos, conDeuda.length);
+    assert.equal(d.morosidad.contratos_vigentes, listado.datos.length);
+    assert.equal(d.morosidad.lista.length, d.morosidad.morosos);
+    d.morosidad.lista.forEach((m, i, l) => {
+      assert.ok('fecha_ultimo_pago' in m);
+      if (i > 0) assert.ok(l[i - 1].saldo_pendiente >= m.saldo_pendiente);
+    });
+    assert.equal(d.ocupacion.ocupados, listado.datos.length);
+    assert.equal(d.ocupacion.ocupados + d.ocupacion.libres, d.ocupacion.total);
+  });
+
+  test('CP-34 · incidentes, salidas y bitácora del mes; mes inválido', async () => {
+    const { datos: d } = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    assert.equal(d.salidas.por_hora.length, 24);
+    assert.ok(d.salidas.total >= 3);
+    assert.equal(d.incidentes.abiertos + d.incidentes.cerrados, d.incidentes.total);
+    assert.equal(sumar(d.incidentes.por_tipo), d.incidentes.total);
+    assert.equal(d.bitacora.registros, 2);
+    const vacio = await api('GET', '/api/dashboard?mes=2020-01', { token: tokens.gerencia });
+    assert.equal(vacio.datos.ingresos.total, 0);
+    assert.equal(vacio.datos.ingresos.por_dia.length, 31);
+    assert.equal((await api('GET', '/api/dashboard?mes=2026-13', { token: tokens.gerencia })).status, 400);
+  });
+});
+
 describe('Errores generales', () => {
   test('un JSON mal escrito responde 400, no 500', async () => {
     const respuesta = await fetch(urlBase + '/api/auth/login', {
