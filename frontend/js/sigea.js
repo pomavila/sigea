@@ -174,6 +174,31 @@ const SIGEA = (() => {
     else location.href = url;
   }
 
+  /**
+   * Sprint 4 · HU-10: descarga un archivo de la API (PDF o Excel) con el
+   * token de la sesión y lo guarda con el nombre que indica el servidor.
+   */
+  async function descargarArchivo(ruta, nombrePorDefecto = 'archivo') {
+    let respuesta;
+    try {
+      respuesta = await fetch(SIGEA_CONFIG.API_URL + ruta, { headers: { Authorization: `Bearer ${sesion.token()}` } });
+    } catch {
+      throw new ErrorSigea('No se pudo conectar con el servidor. Verifique que el backend esté encendido.');
+    }
+    if (!respuesta.ok) {
+      let datos = {};
+      try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
+      throw new ErrorSigea(datos.mensaje || `Error del servidor (${respuesta.status}).`, respuesta.status);
+    }
+    const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('content-disposition') || '')?.[1] || nombrePorDefecto;
+    const url = URL.createObjectURL(await respuesta.blob());
+    const enlace = Object.assign(document.createElement('a'), { href: url, download: nombre });
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
   /* ---------------------------------------------------------
      4. BARRA SUPERIOR
      Cada página tiene la barra escrita en su HTML. Aquí solo se
@@ -317,7 +342,7 @@ const SIGEA = (() => {
 
   return {
     paginas, sesion, exigirSesion, salir,
-    api, ErrorSigea, abrirArchivo,
+    api, ErrorSigea, abrirArchivo, descargarArchivo,
     prepararBarra,
     moneda, fecha, fechaHora,
     el, icono, mostrarAlerta, ocultarAlerta,
