@@ -33,6 +33,7 @@
    POST    /bitacora                   cualquier usuario con sesión (Sprint 3 · HU-08 · RN-12)
    GET     /bitacora?fecha=            cualquier usuario con sesión
    GET     /bitacora/reporte?fecha=    GERENCIA         (reporte semanal)
+   GET     /dashboard?mes=             GERENCIA         (Sprint 4 · HU-09)
    ========================================================= */
 
 'use strict';
@@ -48,6 +49,7 @@ const cajaController = require('../controllers/caja.controller');
 const incidenteController = require('../controllers/incidente.controller');
 const evidenciaController = require('../controllers/evidencia.controller');
 const bitacoraController = require('../controllers/bitacora.controller');
+const dashboardController = require('../controllers/dashboard.controller');
 
 const router = Router();
 
@@ -105,5 +107,8 @@ router.post('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenc
 router.post('/bitacora', bitacoraController.registrar);
 router.get('/bitacora', bitacoraController.delDia);
 router.get('/bitacora/reporte', permitirRoles(ROLES.GERENCIA), bitacoraController.reporte);
+
+// HU-09 · Dashboard gerencial
+router.get('/dashboard', permitirRoles(ROLES.GERENCIA), dashboardController.obtener);
 
 module.exports = router;
