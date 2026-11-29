@@ -849,6 +849,54 @@ describe('HU-09 · Dashboard gerencial (Sprint 4)', () => {
   });
 });
 
+describe('HU-10 · Reportes mensuales en PDF y Excel (Sprint 4)', () => {
+  const ExcelJS = require('exceljs');
+  const mes = () => hoy().slice(0, 7);
+  const bajar = ruta => fetch(`${urlBase}${ruta}`, { headers: { Authorization: `Bearer ${tokens.gerencia}` } });
+
+  test('CP-35 · el reporte de cobranza cuadra con el dashboard y es solo de GERENCIA', async () => {
+    assert.equal((await api('GET', '/api/reportes/cobranza', { token: tokens.caja })).status, 403);
+    const r = await api('GET', `/api/reportes/cobranza?mes=${mes()}`, { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    const dash = await api('GET', `/api/dashboard?mes=${mes()}`, { token: tokens.gerencia });
+    assert.equal(r.datos.total, dash.datos.ingresos.total);
+    assert.equal(r.datos.cantidad, dash.datos.ingresos.cantidad);
+    assert.ok(r.datos.anulados.cantidad >= 1);           // en las pruebas de HU-02 y HU-05 se anularon pagos
+    assert.ok(r.datos.pagos.every(p => p.comprobante));  // RN-09: todo pago tiene comprobante
+  });
+
+  test('CP-36 · descarga el reporte de cobranza en PDF', async () => {
+    const respuesta = await bajar(`/api/reportes/cobranza?mes=${mes()}&formato=pdf`);
+    assert.equal(respuesta.status, 200);
+    assert.equal(respuesta.headers.get('content-type'), 'application/pdf');
+    assert.match(respuesta.headers.get('content-disposition'), new RegExp(`SIGEA_cobranza_${mes()}\.pdf`));
+    const bytes = Buffer.from(await respuesta.arrayBuffer());
+    assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  });
+
+  test('CP-37 · descarga el reporte de incidentes en Excel con una fila por incidente', async () => {
+    const json = await api('GET', `/api/reportes/incidentes?mes=${mes()}`, { token: tokens.gerencia });
+    assert.ok(json.datos.total >= 2);
+    const respuesta = await bajar(`/api/reportes/incidentes?mes=${mes()}&formato=xlsx`);
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.headers.get('content-type'), /spreadsheetml/);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(Buffer.from(await respuesta.arrayBuffer()));
+    assert.deepEqual(libro.worksheets.map(h => h.name), ['Resumen', 'Incidentes']);
+    const hoja = libro.getWorksheet('Incidentes');
+    assert.equal(hoja.getRow(3).getCell(1).value, 'N.°');
+    assert.equal(hoja.rowCount, 3 + json.datos.total);
+  });
+
+  test('CP-38 · reporte inexistente, formato o mes inválidos', async () => {
+    assert.equal((await api('GET', '/api/reportes/ventas', { token: tokens.gerencia })).status, 404);
+    assert.equal((await api('GET', '/api/reportes/cobranza?formato=docx', { token: tokens.gerencia })).status, 400);
+    assert.equal((await api('GET', '/api/reportes/incidentes?mes=2026-00', { token: tokens.gerencia })).status, 400);
+    const xlsx = await bajar('/api/reportes/cobranza?mes=2020-01&formato=xlsx');
+    assert.equal(xlsx.status, 200); // un mes sin datos también se puede exportar
+  });
+});
+
 describe('Errores generales', () => {
   test('un JSON mal escrito responde 400, no 500', async () => {
     const respuesta = await fetch(urlBase + '/api/auth/login', {
