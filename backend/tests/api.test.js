@@ -655,6 +655,64 @@ describe('HU-05 · Comprobante digital (Sprint 2 · RN-09)', () => {
   });
 });
 
+describe('HU-06 · Registro de incidentes (Sprint 3 · RN-10)', () => {
+  const registrar = (token, cuerpo) => api('POST', '/api/incidentes', { token, cuerpo });
+  let idIncidente;
+
+  test('CP-21 · registra un incidente y lo une al abonado de la placa', async () => {
+    const r = await registrar(tokens.operativo, {
+      fecha_hora: `${hoy()}T08:15`, placa: 'v4k-812', tipo: 'DANO_VEHICULO',
+      descripcion: 'Rayón en la puerta del conductor al estacionar.'
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.estado, 'ABIERTO');
+    assert.equal(r.datos.placa, 'V4K-812');
+    assert.equal(r.datos.id_abonado, 1);
+    assert.equal(r.datos.fecha_hora, `${hoy()} 08:15:00`);
+    assert.equal(r.datos.registrado_por, 'Personal de playa');
+    idIncidente = r.datos.id_incidente;
+
+    const sinPlaca = await registrar(tokens.caja, { tipo: 'RECLAMO', descripcion: 'Cliente reclama demora en la salida.' });
+    assert.equal(sinPlaca.status, 201);
+    assert.equal(sinPlaca.datos.placa, null);
+  });
+
+  test('CP-22 · valida tipo, descripción y que la fecha no sea futura', async () => {
+    const r = await registrar(tokens.caja, { fecha_hora: '2999-01-01T10:00', tipo: 'X', descripcion: 'corto' });
+    assert.equal(r.status, 400);
+    for (const campo of ['fecha_hora', 'tipo', 'descripcion']) assert.ok(r.datos.errores[campo], campo);
+    const placa = await registrar(tokens.caja, { placa: '<script>', tipo: 'OTRO', descripcion: 'Descripción suficiente.' });
+    assert.equal(placa.status, 400);
+  });
+
+  test('CP-23 · lista con filtros por placa, estado y fechas', async () => {
+    const porPlaca = await api('GET', '/api/incidentes?placa=V4K812', { token: tokens.caja });
+    assert.equal(porPlaca.status, 200);
+    assert.ok(porPlaca.datos.incidentes.length >= 1);
+    assert.ok(porPlaca.datos.incidentes.every(i => i.placa === 'V4K-812'));
+    const abiertos = await api('GET', '/api/incidentes?estado=ABIERTO', { token: tokens.caja });
+    assert.ok(abiertos.datos.incidentes.every(i => i.estado === 'ABIERTO'));
+    const otroDia = await api('GET', '/api/incidentes?desde=2020-01-01&hasta=2020-01-31', { token: tokens.caja });
+    assert.equal(otroDia.datos.total, 0);
+    const mal = await api('GET', '/api/incidentes?estado=PERDIDO', { token: tokens.caja });
+    assert.equal(mal.status, 400);
+  });
+
+  test('CP-24 · solo GERENCIA cierra el incidente y no se puede cerrar dos veces', async () => {
+    const caja = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.caja, cuerpo: { solucion: 'Se pagó la reparación.' } });
+    assert.equal(caja.status, 403);
+    const sinSolucion = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: {} });
+    assert.equal(sinSolucion.status, 400);
+    const r = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: { solucion: 'Se pagó la reparación del rayón.' } });
+    assert.equal(r.status, 200);
+    assert.equal(r.datos.estado, 'CERRADO');
+    assert.equal(r.datos.cerrado_por, 'Gerente General');
+    const otraVez = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: { solucion: 'Otra vez.' } });
+    assert.equal(otraVez.status, 409);
+    assert.equal((await api('GET', '/api/incidentes/999999', { token: tokens.caja })).status, 404);
+  });
+});
+
 describe('Errores generales', () => {
   test('un JSON mal escrito responde 400, no 500', async () => {
     const respuesta = await fetch(urlBase + '/api/auth/login', {
