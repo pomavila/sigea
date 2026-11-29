@@ -1,3 +1,6 @@
+/* Tipografía Inter (Google Fonts); si no carga, se usa la fuente del sistema */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 /* =========================================================
    SIGEA · Estilos compartidos por todas las pantallas
    Color principal: azul oscuro #1F3864
@@ -256,4 +259,239 @@ body {
   .sigea-indicador .valor {
     font-size: 1.5rem;
   }
+}
+
+/* 15. Mejora visual (diseño final del producto)
+      Solo ajusta la apariencia: no cambia ids ni clases que usa el JavaScript. */
+:root {
+  --sigea-acento: #2f5597;
+  --sigea-borde: #e3e8f0;
+  --sigea-sombra: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(31, 56, 100, 0.07);
+  --sigea-sombra-alta: 0 6px 22px rgba(31, 56, 100, 0.14);
+  --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+body {
+  font-family: var(--bs-body-font-family);
+  display: flex;
+  flex-direction: column;
+  color: #1d2533;
+}
+
+body > main { flex: 1 0 auto; }
+
+/* Barra superior fija, con degradado y sombra */
+.sigea-navbar {
+  background: linear-gradient(90deg, var(--sigea-primario) 0%, #24477d 100%);
+  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.18);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+.sigea-navbar .navbar-brand {
+  letter-spacing: 0.02em;
+}
+
+.sigea-navbar .navbar-nav .nav-link {
+  border-radius: 0.5rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sigea-navbar .navbar-nav .nav-link:hover,
+.sigea-navbar .navbar-nav .nav-link:focus-visible {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sigea-navbar .nav-link.active {
+  border-bottom: none;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.sigea-navbar .dropdown-menu {
+  border: none;
+  border-radius: 0.75rem;
+  box-shadow: var(--sigea-sombra-alta);
+  padding: 0.4rem;
+}
+
+.sigea-navbar .dropdown-item {
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.85rem;
+}
+
+.sigea-navbar .dropdown-item.active,
+.sigea-navbar .dropdown-item:active {
+  background-color: var(--sigea-primario);
+}
+
+/* Títulos de página con una línea de acento */
+h1.sigea-titulo {
+  letter-spacing: -0.01em;
+  position: relative;
+  padding-bottom: 0.35rem;
+}
+
+h1.sigea-titulo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2.5rem;
+  height: 0.2rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--sigea-primario), #5b8bd6);
+}
+
+.text-center h1.sigea-titulo::after { left: 50%; transform: translateX(-50%); }
+
+/* Tarjetas más limpias, con borde fino y sombra suave */
+.sigea-card {
+  border: 1px solid var(--sigea-borde);
+  border-radius: 0.9rem;
+  box-shadow: var(--sigea-sombra);
+}
+
+.sigea-card .card-header {
+  background-color: #fff;
+  border-bottom: 1px solid var(--sigea-borde);
+  border-radius: 0.9rem 0.9rem 0 0;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.sigea-card .card-header > .bi:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background-color: var(--sigea-primario-claro);
+}
+
+/* Indicadores: se elevan al pasar el mouse */
+.sigea-indicador {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sigea-indicador:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sigea-sombra-alta);
+}
+
+/* Botones */
+.btn {
+  border-radius: 0.6rem;
+  font-weight: 500;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-sigea {
+  background: linear-gradient(180deg, #27477c 0%, var(--sigea-primario) 100%);
+  box-shadow: 0 2px 6px rgba(31, 56, 100, 0.25);
+}
+
+.btn-sigea:hover,
+.btn-sigea:focus {
+  background: var(--sigea-primario-hover);
+}
+
+.btn:active:not(:disabled) { transform: translateY(1px); }
+
+/* Campos */
+.form-control,
+.form-select {
+  border-radius: 0.6rem;
+  border-color: #d5dce7;
+}
+
+.input-group > .btn { border-radius: 0 0.6rem 0.6rem 0; }
+
+/* Tablas: fila resaltada al pasar el mouse */
+.sigea-tabla thead th {
+  background-color: #f6f8fb;
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--sigea-borde);
+}
+
+.sigea-tabla tbody tr { transition: background-color 0.12s ease; }
+.sigea-tabla tbody tr:hover > * { background-color: #f3f7fd; }
+
+.badge { font-weight: 600; letter-spacing: 0.01em; }
+
+.modal-content { border: none; border-radius: 1rem; overflow: hidden; }
+
+/* Pie de página (lo agrega sigea.js en todas las pantallas con sesión) */
+.sigea-pie {
+  flex-shrink: 0;
+  color: #6b7688;
+  font-size: 0.8rem;
+  border-top: 1px solid var(--sigea-borde);
+  background-color: #fff;
+}
+
+/* Inicio de sesión en dos paneles */
+.sigea-login .sigea-login-caja {
+  width: 100%;
+  max-width: 58rem;
+  border: none;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(8, 20, 45, 0.35);
+}
+
+.sigea-login .card { max-width: none; border-radius: 0; }
+
+.sigea-login-marca {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.12) 0, transparent 45%),
+    linear-gradient(160deg, #16294a 0%, var(--sigea-primario) 55%, #2f5597 100%);
+  color: #fff;
+}
+
+.sigea-login-marca .sigea-logo {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.sigea-login-marca li { margin-bottom: 0.9rem; }
+
+.sigea-login-marca li .bi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.6rem;
+  background-color: rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.sigea-login .input-group-text {
+  background-color: #f6f8fb;
+  border-color: #d5dce7;
+  border-radius: 0.6rem 0 0 0.6rem;
+  color: var(--sigea-primario);
+}
+
+@media print {
+  .sigea-pie { display: none !important; }
+  .sigea-navbar { position: static; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigea-indicador, .btn, .sigea-tabla tbody tr { transition: none; }
+  .sigea-indicador:hover { transform: none; }
+}
+
+/* Ajustes de la mejora visual */
+.sigea-card.sigea-indicador { border-left: 0.35rem solid var(--sigea-primario); }
+.sigea-card.sigea-indicador.es-verde    { border-left-color: var(--bs-success); }
+.sigea-card.sigea-indicador.es-amarillo { border-left-color: var(--bs-warning); }
+.sigea-card.sigea-indicador.es-rojo     { border-left-color: var(--bs-danger); }
+
+@media (min-width: 768px) {
+  .sigea-login .sigea-login-caja > .card { width: 50%; }
 }

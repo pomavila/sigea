@@ -234,6 +234,14 @@ const SIGEA = (() => {
       enlace.setAttribute('aria-current', 'page');
       enlace.closest('.dropdown')?.querySelector('.dropdown-toggle')?.classList.add('active');
     });
+
+    // Pie de página común a todas las pantallas con sesión
+    if (!document.querySelector('.sigea-pie')) {
+      document.body.append(el('footer', { className: 'sigea-pie py-3 sigea-no-imprimir' },
+        el('div', { className: 'container d-flex flex-wrap justify-content-between gap-2' },
+          el('span', { text: 'SIGEA · Sistema Integral de Gestión de Estacionamiento' }),
+          el('span', { text: `UNICENTRO CAJAMARCA S.A.C. · ${new Date().getFullYear()}` }))));
+    }
   }
 
   /* ---------------------------------------------------------
