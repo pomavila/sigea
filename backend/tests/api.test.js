@@ -752,6 +752,50 @@ describe('HU-07 · Evidencia de video (Sprint 3 · RN-11)', () => {
   });
 });
 
+describe('HU-08 · Bitácora de monitoreo (Sprint 3 · RN-12)', () => {
+  const registrar = (token, cuerpo) => api('POST', '/api/bitacora', { token, cuerpo });
+  const base = { fecha: hoy(), turno: 'MANANA', hora_inicio: '07:00', hora_fin: '13:00', camaras: '1, 2, 3, 4' };
+
+  test('CP-28 · registra el monitoreo del turno con su responsable', async () => {
+    const r = await registrar(tokens.operativo, base);
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.responsable, 'Personal de playa');
+    assert.equal(r.datos.novedad, 'SIN_NOVEDAD');
+    assert.equal(r.datos.hora_inicio, '07:00:00');
+    const conNovedad = await registrar(tokens.caja, { ...base, turno: 'TARDE', hora_inicio: '13:00', hora_fin: '19:00', novedad: 'CON_NOVEDAD', observaciones: 'Persona extraña revisando autos en la playa exterior.' });
+    assert.equal(conNovedad.status, 201);
+    const delDia = await api('GET', `/api/bitacora?fecha=${hoy()}`, { token: tokens.caja });
+    assert.equal(delDia.datos.registros.length, 2);
+    // RN-12: el mismo usuario no registra dos veces el mismo turno del mismo día
+    const repetido = await registrar(tokens.operativo, base);
+    assert.equal(repetido.status, 409);
+  });
+
+  test('CP-29 · valida horas, turno, fecha futura y observaciones si hubo novedad', async () => {
+    const r = await registrar(tokens.operativo, { fecha: '2999-01-01', turno: 'MADRUGADA', hora_inicio: '13:00', hora_fin: '07:00', camaras: '', novedad: 'CON_NOVEDAD' });
+    assert.equal(r.status, 400);
+    for (const campo of ['fecha', 'turno', 'hora_fin', 'camaras', 'observaciones']) assert.ok(r.datos.errores[campo], campo);
+    const incidente = await registrar(tokens.operativo, { ...base, turno: 'NOCHE', hora_inicio: '19:00', hora_fin: '23:00', id_incidente: 999999 });
+    assert.equal(incidente.status, 400);
+  });
+
+  test('CP-30 · reporte semanal de GERENCIA con turnos cubiertos y horas por responsable', async () => {
+    assert.equal((await api('GET', '/api/bitacora/reporte', { token: tokens.caja })).status, 403);
+    const r = await api('GET', `/api/bitacora/reporte?fecha=${hoy()}`, { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    const d = r.datos;
+    assert.equal(d.dias.length, 7);
+    assert.ok(d.desde <= hoy() && hoy() <= d.hasta);
+    assert.equal(d.turnos_cubiertos + d.turnos_sin_cubrir, 21);
+    assert.equal(d.total_registros, 2);
+    assert.equal(d.con_novedad, 1);
+    const playa = d.por_responsable.find(p => p.responsable === 'Personal de playa');
+    assert.equal(playa.horas, 6);
+    const hoyDia = d.dias.find(x => x.fecha === hoy());
+    assert.deepEqual(hoyDia.sin_cubrir, ['NOCHE']);
+  });
+});
+
 describe('Errores generales', () => {
   test('un JSON mal escrito responde 400, no 500', async () => {
     const respuesta = await fetch(urlBase + '/api/auth/login', {
