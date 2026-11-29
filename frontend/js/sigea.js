@@ -33,6 +33,10 @@ const SIGEA = (() => {
     registro: `${RAIZ}pages/registro-abonado.html`,
     salida: `${RAIZ}pages/salida.html`,
     caja: `${RAIZ}pages/caja.html`,
+    incidentes: `${RAIZ}pages/incidentes.html`,
+    bitacora: `${RAIZ}pages/bitacora.html`,
+    dashboard: `${RAIZ}pages/dashboard.html`,
+    reportes: `${RAIZ}pages/reportes.html`,
     pagos: idAbonado => `${RAIZ}pages/pagos.html?id=${encodeURIComponent(idAbonado)}`
   };
 
@@ -193,6 +197,18 @@ const SIGEA = (() => {
     if (!sesion.puedeEscribir()) {
       document.querySelectorAll('[data-solo-escritura]').forEach(e => e.classList.add('d-none'));
     }
+    // Sprint 3 y 4: lo marcado con data-solo-gerencia solo lo ve GERENCIA
+    if (!sesion.tieneRol('GERENCIA')) {
+      document.querySelectorAll('[data-solo-gerencia]').forEach(e => e.classList.add('d-none'));
+    }
+
+    // Marca en el menú la página actual (y su submenú)
+    document.querySelectorAll('.sigea-navbar .navbar-nav a[href]:not([href="#"])').forEach(enlace => {
+      if (new URL(enlace.getAttribute('href'), location.href).pathname !== location.pathname) return;
+      enlace.classList.add('active');
+      enlace.setAttribute('aria-current', 'page');
+      enlace.closest('.dropdown')?.querySelector('.dropdown-toggle')?.classList.add('active');
+    });
   }
 
   /* ---------------------------------------------------------
@@ -296,6 +312,8 @@ const SIGEA = (() => {
   const TIPOS_VEHICULO = { CARRO: 'Carro', MOTO: 'Moto', CARRETA: 'Carreta' };
   const TIPOS_ESPACIO = { TECHADO: 'Techado', EXTERIOR: 'Exterior', ALMACEN: 'Almacén' };
   const MEDIOS_PAGO = { EFECTIVO: 'Efectivo', YAPE: 'Yape', PLIN: 'Plin', TRANSFERENCIA: 'Transferencia' };
+  const TIPOS_INCIDENTE = { DANO_VEHICULO: 'Daño a vehículo', CHOQUE: 'Choque', ROBO: 'Robo', RECLAMO: 'Reclamo', OTRO: 'Otro' };
+  const TURNOS = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' };
 
   return {
     paginas, sesion, exigirSesion, salir,
@@ -304,6 +322,6 @@ const SIGEA = (() => {
     moneda, fecha, fechaHora,
     el, icono, mostrarAlerta, ocultarAlerta,
     insigniaEstado, detalleEstado,
-    TIPOS_VEHICULO, TIPOS_ESPACIO, MEDIOS_PAGO
+    TIPOS_VEHICULO, TIPOS_ESPACIO, MEDIOS_PAGO, TIPOS_INCIDENTE, TURNOS
   };
 })();
