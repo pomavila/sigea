@@ -661,14 +661,14 @@ describe('HU-06 · Registro de incidentes (Sprint 3 · RN-10)', () => {
 
   test('CP-21 · registra un incidente y lo une al abonado de la placa', async () => {
     const r = await registrar(tokens.operativo, {
-      fecha_hora: `${hoy()}T08:15`, placa: 'v4k-812', tipo: 'DANO_VEHICULO',
+      fecha_hora: `${hoy()}T00:00`, placa: 'v4k-812', tipo: 'DANO_VEHICULO',
       descripcion: 'Rayón en la puerta del conductor al estacionar.'
     });
     assert.equal(r.status, 201);
     assert.equal(r.datos.estado, 'ABIERTO');
     assert.equal(r.datos.placa, 'V4K-812');
     assert.equal(r.datos.id_abonado, 1);
-    assert.equal(r.datos.fecha_hora, `${hoy()} 08:15:00`);
+    assert.equal(r.datos.fecha_hora, `${hoy()} 00:00:00`);
     assert.equal(r.datos.registrado_por, 'Personal de playa');
     idIncidente = r.datos.id_incidente;
 

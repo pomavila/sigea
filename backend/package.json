@@ -8,7 +8,9 @@
     "test": "node --test",
     "db:reset": "node scripts/db-reset.js",
     "usuario:crear": "node scripts/crear-usuario.js",
-    "db:nube": "node --env-file=.env.nube scripts/db-reset.js"
+    "db:nube": "node --env-file=.env.nube scripts/db-reset.js",
+    "db:migrar": "node scripts/db-migrar.js",
+    "db:migrar:nube": "node --env-file=.env.nube scripts/db-migrar.js"
   },
   "keywords": [],
   "author": "",

@@ -76,6 +76,28 @@ Render vuelve a publicar solo cada vez que se fusiona un pull request en la rama
 - `https://sigea-xxxx.onrender.com/api/salud` responde `{"estado":"ok"}`.
 - Iniciar sesión, abrir **Control de salida** y consultar la placa `CRT-001`: debe salir la alerta roja.
 
+## Actualizar la base sin borrar los datos (migraciones)
+
+Cuando un sprint agrega tablas, **no** se usa `db:nube` (borra todo). Se aplican solo las
+migraciones nuevas de `database/migrations`, **antes** de fusionar el pull request
+(así Render no publica código que busca tablas que aún no existen):
+
+```bash
+cd backend
+npm run db:migrar                 # lista las migraciones disponibles
+npm run db:migrar -- 004_incidente.sql 005_evidencia_incidente.sql 006_bitacora_monitoreo.sql   # base local
+npm run db:migrar:nube -- 004_incidente.sql 005_evidencia_incidente.sql 006_bitacora_monitoreo.sql   # base de Aiven
+```
+
+Las migraciones 002 a 006 se pueden volver a ejecutar sin error (usan `CREATE TABLE IF NOT EXISTS`); la 001 modifica la tabla `pago` y se aplica una sola vez.
+
+| Sprint | Migraciones |
+|--------|-------------|
+| 1 | `001_pago_anulacion.sql` |
+| 2 | `002_alerta_salida.sql`, `003_comprobante.sql` |
+| 3 | `004_incidente.sql`, `005_evidencia_incidente.sql`, `006_bitacora_monitoreo.sql` |
+| 4 | Ninguna (el dashboard y los reportes solo leen datos) |
+
 ## Problemas frecuentes
 
 | Mensaje en los Logs de Render | Causa y solución |
