@@ -30,6 +30,9 @@
    POST    /incidentes/:id/cerrar      GERENCIA         (RN-10)
    GET     /incidentes/:id/evidencias  GERENCIA         (Sprint 3 · HU-07 · RN-11)
    POST    /incidentes/:id/evidencias  GERENCIA         (enlace https al video)
+   POST    /bitacora                   cualquier usuario con sesión (Sprint 3 · HU-08 · RN-12)
+   GET     /bitacora?fecha=            cualquier usuario con sesión
+   GET     /bitacora/reporte?fecha=    GERENCIA         (reporte semanal)
    ========================================================= */
 
 'use strict';
@@ -44,6 +47,7 @@ const salidaController = require('../controllers/salida.controller');
 const cajaController = require('../controllers/caja.controller');
 const incidenteController = require('../controllers/incidente.controller');
 const evidenciaController = require('../controllers/evidencia.controller');
+const bitacoraController = require('../controllers/bitacora.controller');
 
 const router = Router();
 
@@ -96,5 +100,10 @@ router.post('/incidentes/:id/cerrar', permitirRoles(ROLES.GERENCIA), incidenteCo
 // HU-07 · Evidencia de video (RN-11): solo GERENCIA la registra y la ve
 router.get('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.listar);
 router.post('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.registrar);
+
+// HU-08 · Bitácora de monitoreo (RN-12). Todos registran; el reporte semanal es de GERENCIA.
+router.post('/bitacora', bitacoraController.registrar);
+router.get('/bitacora', bitacoraController.delDia);
+router.get('/bitacora/reporte', permitirRoles(ROLES.GERENCIA), bitacoraController.reporte);
 
 module.exports = router;
