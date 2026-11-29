@@ -28,6 +28,8 @@
    GET     /incidentes?desde=&hasta=&placa=&estado=   cualquier usuario con sesión
    GET     /incidentes/:id             cualquier usuario con sesión
    POST    /incidentes/:id/cerrar      GERENCIA         (RN-10)
+   GET     /incidentes/:id/evidencias  GERENCIA         (Sprint 3 · HU-07 · RN-11)
+   POST    /incidentes/:id/evidencias  GERENCIA         (enlace https al video)
    ========================================================= */
 
 'use strict';
@@ -41,6 +43,7 @@ const pagoController = require('../controllers/pago.controller');
 const salidaController = require('../controllers/salida.controller');
 const cajaController = require('../controllers/caja.controller');
 const incidenteController = require('../controllers/incidente.controller');
+const evidenciaController = require('../controllers/evidencia.controller');
 
 const router = Router();
 
@@ -89,5 +92,9 @@ router.post('/incidentes', incidenteController.registrar);
 router.get('/incidentes', incidenteController.listar);
 router.get('/incidentes/:id', incidenteController.obtener);
 router.post('/incidentes/:id/cerrar', permitirRoles(ROLES.GERENCIA), incidenteController.cerrar);
+
+// HU-07 · Evidencia de video (RN-11): solo GERENCIA la registra y la ve
+router.get('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.listar);
+router.post('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.registrar);
 
 module.exports = router;

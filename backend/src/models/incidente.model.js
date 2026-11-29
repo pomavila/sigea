@@ -13,7 +13,8 @@ const SELECT_INCIDENTES = `
          i.fecha_registro, i.fecha_cierre, i.solucion,
          u.nombre  AS registrado_por,
          uc.nombre AS cerrado_por,
-         a.id_abonado, CONCAT(a.nombres, ' ', a.apellidos) AS abonado
+         a.id_abonado, CONCAT(a.nombres, ' ', a.apellidos) AS abonado,
+         (SELECT COUNT(*) FROM evidencia_incidente ev WHERE ev.id_incidente = i.id_incidente) AS num_evidencias
     FROM incidente i
     JOIN usuario u        ON u.id_usuario  = i.id_usuario
     LEFT JOIN usuario uc  ON uc.id_usuario = i.cerrado_por
