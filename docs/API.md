@@ -1,4 +1,4 @@
-# API REST de SIGEA · Sprints 1 y 2
+# API REST de SIGEA · Sprints 1 a 3
 
 Todas las rutas empiezan con `/api`. En desarrollo: `http://localhost:3000/api`.
 
@@ -57,6 +57,15 @@ El token se obtiene en el inicio de sesión y dura 8 horas (RN-06).
 | GET | `/caja/cuadre?fecha=` | CAJA, GERENCIA | Sprint 2 · HU-04: total cobrado en el día por medio de pago |
 | GET | `/pagos/:id/comprobante` | con sesión | Sprint 2 · HU-05: comprobante del pago en PDF (RN-09) |
 | GET | `/pagos/:id/whatsapp` | con sesión | Sprint 2 · HU-05: enlace de WhatsApp con los datos del comprobante |
+| POST | `/incidentes` | con sesión | Sprint 3 · HU-06: registra un incidente (fecha y hora, placa, tipo, descripción) |
+| GET | `/incidentes?desde=&hasta=&placa=&estado=` | con sesión | Sprint 3 · HU-06: listado con filtros |
+| GET | `/incidentes/:id` | con sesión | Sprint 3 · HU-06: detalle de un incidente |
+| POST | `/incidentes/:id/cerrar` | GERENCIA | Sprint 3 · HU-06: cierra el incidente con su solución (RN-10) |
+| GET | `/incidentes/:id/evidencias` | GERENCIA | Sprint 3 · HU-07: enlaces de video del incidente (RN-11) |
+| POST | `/incidentes/:id/evidencias` | GERENCIA | Sprint 3 · HU-07: agrega el enlace https de un clip |
+| POST | `/bitacora` | con sesión | Sprint 3 · HU-08: registra el monitoreo de un turno (RN-12) |
+| GET | `/bitacora?fecha=` | con sesión | Sprint 3 · HU-08: monitoreo de un día |
+| GET | `/bitacora/reporte?fecha=` | GERENCIA | Sprint 3 · HU-08: reporte de la semana (lunes a domingo) |
 
 ## Ejemplos
 
@@ -210,4 +219,21 @@ Cada pago genera su comprobante al registrarse (RN-09); si el pago se anula, el 
 ```
 
 Responde `409` si el abonado no tiene celular registrado.
+
+### POST /incidentes (Sprint 3 · HU-06)
+
+```json
+{ "fecha_hora": "2026-11-24T14:05", "placa": "B7P-305", "tipo": "DANO_VEHICULO", "descripcion": "Rayón en la puerta del conductor." }
+```
+
+`tipo`: `DANO_VEHICULO`, `CHOQUE`, `ROBO`, `RECLAMO` u `OTRO`. Si `fecha_hora` no se envía, se usa la hora actual de Huancayo.
+Si la placa es de un abonado con contrato vigente, el incidente queda unido a ese abonado.
+
+### POST /bitacora (Sprint 3 · HU-08)
+
+```json
+{ "fecha": "2026-11-24", "turno": "TARDE", "hora_inicio": "13:00", "hora_fin": "19:00", "camaras": "1, 2, 3, 4", "novedad": "CON_NOVEDAD", "observaciones": "…", "id_incidente": 7 }
+```
+
+Responde `409` si el mismo usuario ya registró ese turno de ese día (RN-12).
 

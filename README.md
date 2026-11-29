@@ -108,6 +108,16 @@ y que pueda pagar sin efectivo y recibir su comprobante.
 - **HU-04: Pago digital**: n.º de operación obligatorio y único, QR del negocio en caja y pantalla *Cuadre de caja*.
 - **HU-05: Comprobante digital**: comprobante PDF con número correlativo y envío por WhatsApp.
 
+### Sprint 3
+
+**Periodo:** 23/11/2026 al 29/11/2026
+
+**Objetivo del Sprint:** registrar todo incidente con fecha, placa y evidencia de video, y saber quién vigiló las cámaras en cada turno.
+
+- **HU-06: Registro de incidentes**: pantalla *Incidentes* con filtros; solo GERENCIA cierra (RN-10).
+- **HU-07: Evidencia de video**: enlace al clip del DVR por incidente, solo para GERENCIA (RN-11). Guía en `docs/GUIA_EVIDENCIA_VIDEO.md`.
+- **HU-08: Bitácora de monitoreo**: registro por turno y reporte semanal para GERENCIA (RN-12).
+
 Publicación en la nube: ver `docs/DESPLIEGUE.md`.
 
 ## 7. Estructura del proyecto
@@ -404,6 +414,9 @@ Funcionalidades implementadas:
 | RN-07 | Sprint 2: al consultar una placa en la salida, si el abonado tiene saldo pendiente o está vencido, aparece una alerta roja con el monto y la consulta queda registrada. |
 | RN-08 | Sprint 2: en pagos con Yape, Plin o transferencia el n.º de operación es obligatorio y no se puede repetir. |
 | RN-09 | Sprint 2: cada pago genera un comprobante con número correlativo (C001-000001…) que no se edita; si el pago se anula, el comprobante queda ANULADO. |
+| RN-10 | Sprint 3: cualquier usuario registra un incidente; solo GERENCIA lo cierra con la solución, y un incidente cerrado no se modifica. |
+| RN-11 | Sprint 3: la evidencia de video es un enlace https al clip; solo GERENCIA la registra y la ve. |
+| RN-12 | Sprint 3: un usuario registra una sola vez cada turno de cada día; si hubo novedad, las observaciones son obligatorias. |
 
 **Sprint 2 · HU-03: Alerta de salida**
 
@@ -417,6 +430,13 @@ Funcionalidades implementadas:
 - Cuadre de caja del día con el total por efectivo, Yape, Plin y transferencia (solo CAJA y GERENCIA).
 - Cada pago genera un comprobante PDF con número correlativo; desde el historial se abre o se envía por WhatsApp.
 - Si ya tienes la base con datos, ejecuta una vez `database/migrations/003_comprobante.sql` (crea los comprobantes de los pagos existentes).
+
+**Sprint 3 · HU-06, HU-07 y HU-08: Incidentes, video y bitácora**
+
+- Menú **Operación → Incidentes**: registro, filtros por fecha, placa y estado, detalle y cierre.
+- En el detalle, GERENCIA agrega el enlace del video de la cámara.
+- Menú **Operación → Bitácora de monitoreo**: registro por turno; GERENCIA ve el reporte semanal.
+- Si ya tienes la base con datos, ejecuta una vez las migraciones `004`, `005` y `006` en ese orden.
 
 La descripción de cada ruta de la API está en `docs/API.md`.
 La colección de Postman del Sprint 2 está en `docs/SIGEA-Sprint2.postman_collection.json`.
