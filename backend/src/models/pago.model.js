@@ -84,9 +84,9 @@ async function registrar({ id_contrato, meses, monto, medio_pago, nro_operacion,
       };
     });
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY' && (error.sqlMessage || '').includes('uq_pago_nro_operacion')) {
-      throw new ErrorApi(409, 'Ese número de operación ya fue registrado en otro pago.', {
-        nro_operacion: 'Ese número de operación ya fue registrado en otro pago.'
+    if (error.code === 'ER_DUP_ENTRY' && /uq_pago_(operacion_vigente|nro_operacion)/.test(error.sqlMessage || '')) {
+      throw new ErrorApi(409, 'Ese número de operación ya fue registrado en otro pago vigente.', {
+        nro_operacion: 'Ese número de operación ya fue registrado en otro pago vigente.'
       });
     }
     throw error;
@@ -184,24 +184,37 @@ async function anular({ id_pago, id_usuario, motivo }) {
 }
 
 /**
- * Sprint 2 · HU-04 · T19: pagos cobrados en un día ("AAAA-MM-DD"), con abonado,
- * placa y usuario. Incluye los anulados para que el cuadre los muestre aparte.
+ * Pagos cobrados entre dos fechas (incluidas), con abonado, placa, periodo,
+ * comprobante y usuario. Incluye los anulados para mostrarlos aparte.
+ * Sprint 2 · HU-04 (cuadre del día) y Sprint 4 · HU-10 (reporte de cobranza).
  */
-async function pagosDelDia(fecha) {
+async function pagosEntre(desde, hasta) {
   const [filas] = await pool.execute(
     `SELECT p.id_pago, p.fecha_pago, p.monto, p.medio_pago, p.nro_operacion, p.estado,
+            p.periodo_desde, p.periodo_hasta,
             CONCAT(a.nombres, ' ', a.apellidos) AS abonado, a.id_abonado,
-            v.placa_codigo, u.nombre AS registrado_por
+            v.placa_codigo, u.nombre AS registrado_por,
+            cp.serie, cp.numero
        FROM pago p
        JOIN contrato c ON c.id_contrato = p.id_contrato
        JOIN abonado  a ON a.id_abonado  = c.id_abonado
        JOIN vehiculo v ON v.id_vehiculo = c.id_vehiculo
        JOIN usuario  u ON u.id_usuario  = p.id_usuario
+       LEFT JOIN comprobante cp ON cp.id_pago = p.id_pago
       WHERE p.fecha_pago >= ? AND p.fecha_pago < DATE_ADD(?, INTERVAL 1 DAY)
       ORDER BY p.fecha_pago, p.id_pago`,
-    [fecha, fecha]
+    [desde, hasta]
   );
-  return filas.map(f => ({ ...f, monto: Number(f.monto) }));
+  return filas.map(({ serie, numero, ...f }) => ({
+    ...f,
+    monto: Number(f.monto),
+    comprobante: numero ? codigoComprobante(serie, numero) : null
+  }));
+}
+
+// Sprint 2 · HU-04 · T19: pagos de un solo día ("AAAA-MM-DD")
+function pagosDelDia(fecha) {
+  return pagosEntre(fecha, fecha);
 }
 
 /**
@@ -232,4 +245,4 @@ async function datosComprobante(idPago) {
   return { ...f, monto: Number(f.monto), codigo: codigoComprobante(f.serie, f.numero) };
 }
 
-module.exports = { registrar, historialDeAbonado, anular, pagosDelDia, datosComprobante, codigoComprobante };
+module.exports = { registrar, historialDeAbonado, anular, pagosDelDia, pagosEntre, datosComprobante, codigoComprobante };

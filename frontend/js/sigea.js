@@ -33,6 +33,10 @@ const SIGEA = (() => {
     registro: `${RAIZ}pages/registro-abonado.html`,
     salida: `${RAIZ}pages/salida.html`,
     caja: `${RAIZ}pages/caja.html`,
+    incidentes: `${RAIZ}pages/incidentes.html`,
+    bitacora: `${RAIZ}pages/bitacora.html`,
+    dashboard: `${RAIZ}pages/dashboard.html`,
+    reportes: `${RAIZ}pages/reportes.html`,
     pagos: idAbonado => `${RAIZ}pages/pagos.html?id=${encodeURIComponent(idAbonado)}`
   };
 
@@ -170,6 +174,31 @@ const SIGEA = (() => {
     else location.href = url;
   }
 
+  /**
+   * Sprint 4 · HU-10: descarga un archivo de la API (PDF o Excel) con el
+   * token de la sesión y lo guarda con el nombre que indica el servidor.
+   */
+  async function descargarArchivo(ruta, nombrePorDefecto = 'archivo') {
+    let respuesta;
+    try {
+      respuesta = await fetch(SIGEA_CONFIG.API_URL + ruta, { headers: { Authorization: `Bearer ${sesion.token()}` } });
+    } catch {
+      throw new ErrorSigea('No se pudo conectar con el servidor. Verifique que el backend esté encendido.');
+    }
+    if (!respuesta.ok) {
+      let datos = {};
+      try { datos = await respuesta.json(); } catch { /* sin cuerpo */ }
+      throw new ErrorSigea(datos.mensaje || `Error del servidor (${respuesta.status}).`, respuesta.status);
+    }
+    const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('content-disposition') || '')?.[1] || nombrePorDefecto;
+    const url = URL.createObjectURL(await respuesta.blob());
+    const enlace = Object.assign(document.createElement('a'), { href: url, download: nombre });
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
   /* ---------------------------------------------------------
      4. BARRA SUPERIOR
      Cada página tiene la barra escrita en su HTML. Aquí solo se
@@ -192,6 +221,26 @@ const SIGEA = (() => {
     // Todo elemento con data-solo-escritura se oculta para el rol OPERATIVO
     if (!sesion.puedeEscribir()) {
       document.querySelectorAll('[data-solo-escritura]').forEach(e => e.classList.add('d-none'));
+    }
+    // Sprint 3 y 4: lo marcado con data-solo-gerencia solo lo ve GERENCIA
+    if (!sesion.tieneRol('GERENCIA')) {
+      document.querySelectorAll('[data-solo-gerencia]').forEach(e => e.classList.add('d-none'));
+    }
+
+    // Marca en el menú la página actual (y su submenú)
+    document.querySelectorAll('.sigea-navbar .navbar-nav a[href]:not([href="#"])').forEach(enlace => {
+      if (new URL(enlace.getAttribute('href'), location.href).pathname !== location.pathname) return;
+      enlace.classList.add('active');
+      enlace.setAttribute('aria-current', 'page');
+      enlace.closest('.dropdown')?.querySelector('.dropdown-toggle')?.classList.add('active');
+    });
+
+    // Pie de página común a todas las pantallas con sesión
+    if (!document.querySelector('.sigea-pie')) {
+      document.body.append(el('footer', { className: 'sigea-pie py-3 sigea-no-imprimir' },
+        el('div', { className: 'container d-flex flex-wrap justify-content-between gap-2' },
+          el('span', { text: 'SIGEA · Sistema Integral de Gestión de Estacionamiento' }),
+          el('span', { text: `UNICENTRO CAJAMARCA S.A.C. · ${new Date().getFullYear()}` }))));
     }
   }
 
@@ -296,14 +345,16 @@ const SIGEA = (() => {
   const TIPOS_VEHICULO = { CARRO: 'Carro', MOTO: 'Moto', CARRETA: 'Carreta' };
   const TIPOS_ESPACIO = { TECHADO: 'Techado', EXTERIOR: 'Exterior', ALMACEN: 'Almacén' };
   const MEDIOS_PAGO = { EFECTIVO: 'Efectivo', YAPE: 'Yape', PLIN: 'Plin', TRANSFERENCIA: 'Transferencia' };
+  const TIPOS_INCIDENTE = { DANO_VEHICULO: 'Daño a vehículo', CHOQUE: 'Choque', ROBO: 'Robo', RECLAMO: 'Reclamo', OTRO: 'Otro' };
+  const TURNOS = { MANANA: 'Mañana', TARDE: 'Tarde', NOCHE: 'Noche' };
 
   return {
     paginas, sesion, exigirSesion, salir,
-    api, ErrorSigea, abrirArchivo,
+    api, ErrorSigea, abrirArchivo, descargarArchivo,
     prepararBarra,
     moneda, fecha, fechaHora,
     el, icono, mostrarAlerta, ocultarAlerta,
     insigniaEstado, detalleEstado,
-    TIPOS_VEHICULO, TIPOS_ESPACIO, MEDIOS_PAGO
+    TIPOS_VEHICULO, TIPOS_ESPACIO, MEDIOS_PAGO, TIPOS_INCIDENTE, TURNOS
   };
 })();

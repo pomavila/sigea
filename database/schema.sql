@@ -138,8 +138,13 @@ CREATE TABLE pago (
     fecha_anulacion   DATETIME      NULL,
     motivo_anulacion  VARCHAR(200)  NULL,
 
+    -- RN-08: el n.º de operación no se repite entre los pagos VIGENTES. Si un pago
+    -- se anula, su número queda libre para registrar el pago correcto (migración 007).
+    operacion_vigente VARCHAR(30)
+        GENERATED ALWAYS AS (IF(estado = 'REGISTRADO', nro_operacion, NULL)) STORED,
+
     CONSTRAINT pk_pago PRIMARY KEY (id_pago),
-    CONSTRAINT uq_pago_nro_operacion UNIQUE (nro_operacion),  -- MySQL permite varios NULL
+    CONSTRAINT uq_pago_operacion_vigente UNIQUE (operacion_vigente),  -- MySQL permite varios NULL
     CONSTRAINT ck_pago_monto    CHECK (monto > 0),
     CONSTRAINT ck_pago_periodo  CHECK (periodo_hasta >= periodo_desde),
     CONSTRAINT fk_pago_contrato FOREIGN KEY (id_contrato) REFERENCES contrato (id_contrato)
@@ -197,5 +202,81 @@ CREATE TABLE comprobante (
     CONSTRAINT uq_comprobante_pago UNIQUE (id_pago),           -- 1 pago = 1 comprobante
     CONSTRAINT uq_comprobante_numero UNIQUE (serie, numero),   -- sin números repetidos
     CONSTRAINT fk_comprobante_pago FOREIGN KEY (id_pago) REFERENCES pago (id_pago)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 9. INCIDENTE  (Sprint 3 · HU-06 · T25 · RN-10)
+--    Daños, choques, robos o reclamos ocurridos en el estacionamiento.
+--    Un incidente no se borra: se CIERRA con la solución aplicada.
+-- ---------------------------------------------------------------------
+CREATE TABLE incidente (
+    id_incidente     INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    fecha_hora       DATETIME      NOT NULL,          -- cuándo ocurrió (hora de Huancayo)
+    placa            VARCHAR(15)   NULL,              -- vehículo involucrado, si lo hay
+    id_contrato      INT UNSIGNED  NULL,              -- si la placa es de un abonado
+    tipo             ENUM('DANO_VEHICULO','CHOQUE','ROBO','RECLAMO','OTRO') NOT NULL,
+    descripcion      VARCHAR(500)  NOT NULL,
+    estado           ENUM('ABIERTO','CERRADO') NOT NULL DEFAULT 'ABIERTO',
+    id_usuario       INT UNSIGNED  NOT NULL,          -- quién lo registró
+    fecha_registro   DATETIME      NOT NULL,
+    cerrado_por      INT UNSIGNED  NULL,
+    fecha_cierre     DATETIME      NULL,
+    solucion         VARCHAR(300)  NULL,
+    CONSTRAINT pk_incidente PRIMARY KEY (id_incidente),
+    CONSTRAINT fk_incidente_contrato FOREIGN KEY (id_contrato) REFERENCES contrato (id_contrato)
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_incidente_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_incidente_cerrado_por FOREIGN KEY (cerrado_por) REFERENCES usuario (id_usuario)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- Listado con filtros por fecha y placa
+CREATE INDEX idx_incidente_fecha ON incidente (fecha_hora);
+CREATE INDEX idx_incidente_placa ON incidente (placa);
+
+-- ---------------------------------------------------------------------
+-- 10. EVIDENCIA_INCIDENTE  (Sprint 3 · HU-07 · T28 · RN-11)
+--     Enlace al clip de video de la cámara (Google Drive, YouTube no
+--     listado, etc.). Solo GERENCIA registra y ve la evidencia.
+-- ---------------------------------------------------------------------
+CREATE TABLE evidencia_incidente (
+    id_evidencia     INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    id_incidente     INT UNSIGNED  NOT NULL,
+    url              VARCHAR(500)  NOT NULL,
+    descripcion      VARCHAR(150)  NULL,              -- p. ej. "Cámara 2, 14:05 a 14:07"
+    id_usuario       INT UNSIGNED  NOT NULL,
+    fecha_registro   DATETIME      NOT NULL,
+    CONSTRAINT pk_evidencia PRIMARY KEY (id_evidencia),
+    CONSTRAINT fk_evidencia_incidente FOREIGN KEY (id_incidente) REFERENCES incidente (id_incidente)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_evidencia_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 11. BITACORA_MONITOREO  (Sprint 3 · HU-08 · T32 · RN-12)
+--     Quién vigiló las cámaras, en qué turno y qué observó.
+--     Un usuario registra una sola vez cada turno de cada día.
+-- ---------------------------------------------------------------------
+CREATE TABLE bitacora_monitoreo (
+    id_bitacora      INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    fecha            DATE          NOT NULL,
+    turno            ENUM('MANANA','TARDE','NOCHE') NOT NULL,
+    hora_inicio      TIME          NOT NULL,
+    hora_fin         TIME          NOT NULL,
+    camaras          VARCHAR(60)   NOT NULL,          -- cámaras revisadas, p. ej. "1, 2, 3, 4"
+    novedad          ENUM('SIN_NOVEDAD','CON_NOVEDAD') NOT NULL DEFAULT 'SIN_NOVEDAD',
+    observaciones    VARCHAR(500)  NULL,
+    id_incidente     INT UNSIGNED  NULL,              -- si la novedad generó un incidente
+    id_usuario       INT UNSIGNED  NOT NULL,          -- responsable del monitoreo
+    fecha_registro   DATETIME      NOT NULL,
+    CONSTRAINT pk_bitacora PRIMARY KEY (id_bitacora),
+    CONSTRAINT uq_bitacora_turno UNIQUE (fecha, turno, id_usuario),
+    CONSTRAINT ck_bitacora_horas CHECK (hora_fin > hora_inicio),
+    CONSTRAINT fk_bitacora_incidente FOREIGN KEY (id_incidente) REFERENCES incidente (id_incidente)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_bitacora_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
         ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;

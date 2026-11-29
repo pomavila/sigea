@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<!--
+  SIGEA - Sistema de Gestión de Estacionamiento y Abonados
+  UNICENTRO CAJAMARCA S.A.C. (Huancayo)
+  Sprint 3 · HU-08 Bitácora de monitoreo · Tarea T33
+  Pantalla: registro del monitoreo de cámaras por turno y reporte semanal (gerencia)
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIGEA · Bitácora de monitoreo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231F3864'/%3E%3Ctext x='8' y='12' font-size='10' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../css/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ============ BARRA SUPERIOR ============ -->
+  <nav class="navbar navbar-expand-md navbar-dark sigea-navbar">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="../index.html">
+        <i class="bi bi-p-square-fill me-2" aria-hidden="true"></i>SIGEA
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+              aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="../index.html">Panel</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Cobranza</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="abonados.html">Abonados</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="registro-abonado.html">Nuevo abonado</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="caja.html">Cuadre de caja</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="salida.html">Control de salida</a></li>
+              <li><a class="dropdown-item" href="incidentes.html">Incidentes</a></li>
+              <li><a class="dropdown-item" href="bitacora.html">Bitácora de monitoreo</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown" data-solo-gerencia>
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Gerencia</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="dashboard.html">Dashboard</a></li>
+              <li><a class="dropdown-item" href="reportes.html">Reportes</a></li>
+            </ul>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center gap-3 text-white py-2 py-md-0">
+          <span class="small">
+            <i class="bi bi-person-circle me-1" aria-hidden="true"></i><span id="usuarioNombre"></span>
+            · <span id="usuarioRol"></span>
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-light" id="btnSalir">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Salir
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+
+    <header class="mb-4">
+      <h1 class="h3 sigea-titulo mb-1">Bitácora de monitoreo</h1>
+      <p class="text-muted mb-0">Registre quién vigiló las cámaras en cada turno y qué observó, sobre todo en las horas pico.</p>
+    </header>
+
+    <div id="alerta" class="alert d-none" role="alert" aria-live="polite"></div>
+
+    <div class="row g-4">
+
+      <!-- ============ REGISTRAR MONITOREO ============ -->
+      <section class="col-12 col-lg-5">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-camera-video-fill" aria-hidden="true"></i> Registrar monitoreo</div>
+          <div class="card-body">
+            <form id="formBitacora" novalidate>
+              <div class="row g-3">
+                <div class="col-6">
+                  <label for="fecha" class="form-label">Fecha</label>
+                  <input type="date" class="form-control" id="fecha">
+                  <div class="invalid-feedback" id="error-fecha"></div>
+                </div>
+                <div class="col-6">
+                  <label for="turno" class="form-label">Turno</label>
+                  <select class="form-select" id="turno">
+                    <option value="">Seleccione…</option>
+                    <option value="MANANA">Mañana</option>
+                    <option value="TARDE">Tarde</option>
+                    <option value="NOCHE">Noche</option>
+                  </select>
+                  <div class="invalid-feedback" id="error-turno"></div>
+                </div>
+                <div class="col-6">
+                  <label for="horaInicio" class="form-label">Hora de inicio</label>
+                  <input type="time" class="form-control" id="horaInicio">
+                  <div class="invalid-feedback" id="error-hora_inicio"></div>
+                </div>
+                <div class="col-6">
+                  <label for="horaFin" class="form-label">Hora de fin</label>
+                  <input type="time" class="form-control" id="horaFin">
+                  <div class="invalid-feedback" id="error-hora_fin"></div>
+                </div>
+                <div class="col-12">
+                  <label for="camaras" class="form-label">Cámaras revisadas</label>
+                  <input type="text" class="form-control" id="camaras" maxlength="60" value="1, 2, 3, 4">
+                  <div class="invalid-feedback" id="error-camaras"></div>
+                </div>
+                <div class="col-12">
+                  <span class="form-label d-block">¿Hubo novedad?</span>
+                  <div class="btn-group w-100" role="group" aria-label="Novedad">
+                    <input type="radio" class="btn-check" name="novedad" id="sinNovedad" value="SIN_NOVEDAD" checked>
+                    <label class="btn btn-outline-success" for="sinNovedad"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Sin novedad</label>
+                    <input type="radio" class="btn-check" name="novedad" id="conNovedad" value="CON_NOVEDAD">
+                    <label class="btn btn-outline-danger" for="conNovedad"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Con novedad</label>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label for="observaciones" class="form-label">Observaciones</label>
+                  <textarea class="form-control" id="observaciones" rows="3" maxlength="500" placeholder="Qué se observó en las cámaras"></textarea>
+                  <div class="invalid-feedback" id="error-observaciones"></div>
+                </div>
+                <div class="col-12">
+                  <label for="idIncidente" class="form-label">N.° de incidente relacionado <span class="text-muted small">(opcional)</span></label>
+                  <input type="number" class="form-control" id="idIncidente" min="1">
+                  <div class="invalid-feedback" id="error-id_incidente"></div>
+                </div>
+                <div class="col-12 d-grid">
+                  <button type="submit" class="btn btn-sigea" id="btnRegistrar"><i class="bi bi-save me-1" aria-hidden="true"></i>Registrar monitoreo</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MONITOREO DEL DÍA ============ -->
+      <section class="col-12 col-lg-7">
+        <div class="card sigea-card h-100">
+          <div class="card-header">
+            <i class="bi bi-journal-text" aria-hidden="true"></i> Monitoreo del día
+            <input type="date" class="form-control form-control-sm ms-auto" id="fechaDia" style="width: 11rem;" aria-label="Fecha">
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover sigea-tabla mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Turno</th>
+                  <th scope="col">Horario</th>
+                  <th scope="col">Responsable</th>
+                  <th scope="col" class="d-none d-md-table-cell">Cámaras</th>
+                  <th scope="col">Novedad</th>
+                </tr>
+              </thead>
+              <tbody id="tablaDia">
+                <tr><td colspan="5" class="text-center text-muted py-4">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ REPORTE SEMANAL (solo GERENCIA) ============ -->
+      <section class="col-12" data-solo-gerencia>
+        <div class="card sigea-card">
+          <div class="card-header flex-wrap">
+            <span><i class="bi bi-calendar-week" aria-hidden="true"></i> Reporte semanal de la bitácora</span>
+            <div class="ms-auto d-flex align-items-center gap-2 sigea-no-imprimir">
+              <label for="fechaSemana" class="small fw-normal">Semana del</label>
+              <input type="date" class="form-control form-control-sm" id="fechaSemana" style="width: 11rem;">
+              <button type="button" class="btn btn-sm btn-outline-sigea" id="btnImprimir"><i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="small text-muted mb-3" id="rangoSemana"></p>
+            <div class="row g-2 text-center small mb-3" id="resumenSemana"></div>
+            <div class="table-responsive mb-3">
+              <table class="table table-bordered sigea-tabla mb-0 text-center align-middle">
+                <thead><tr><th scope="col" class="text-start">Día</th><th scope="col">Mañana</th><th scope="col">Tarde</th><th scope="col">Noche</th></tr></thead>
+                <tbody id="tablaSemana"></tbody>
+              </table>
+            </div>
+            <h2 class="h6 sigea-titulo">Horas de monitoreo por responsable</h2>
+            <div class="table-responsive">
+              <table class="table table-sm sigea-tabla mb-0">
+                <thead><tr><th scope="col">Responsable</th><th scope="col" class="text-end">Registros</th><th scope="col" class="text-end">Horas</th><th scope="col" class="text-end">Con novedad</th></tr></thead>
+                <tbody id="tablaResponsables"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/sigea.js"></script>
+  <script src="../js/bitacora.js"></script>
+</body>
+</html>

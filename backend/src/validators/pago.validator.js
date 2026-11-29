@@ -24,7 +24,8 @@ function validarPago(cuerpo) {
     meses: Number(datos.meses),
     monto: Number(datos.monto),
     medio_pago: texto(datos.medio_pago).toUpperCase(),
-    nro_operacion: texto(String(datos.nro_operacion ?? '')) || null
+    // Sin espacios y en mayúsculas: "yp 778899" y "YP778899" son la misma constancia
+    nro_operacion: texto(String(datos.nro_operacion ?? '')).replace(/\s+/g, '').toUpperCase() || null
   };
 
   if (!Number.isInteger(limpio.id_contrato) || limpio.id_contrato < 1) {

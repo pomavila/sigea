@@ -429,6 +429,31 @@ describe('HU-02 · Pagos y saldo', () => {
     assert.equal(otraVez.status, 409);
   });
 
+  test('RN-08 · al anular un pago su n.º de operación queda libre y se normaliza al registrarlo', async () => {
+    // La misma constancia de Yape del pago anulado, escrita con minúsculas y espacios
+    const r = await api('POST', '/api/pagos', {
+      token: tokens.caja,
+      cuerpo: { id_contrato: 4, meses: 1, monto: 250, medio_pago: 'YAPE', nro_operacion: ' yp-778 899 ' }
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.pago.nro_operacion, 'YP-778899');
+
+    // Escrita de otra forma sigue siendo la misma constancia: no se acepta en otro pago
+    const repetida = await api('POST', '/api/pagos', {
+      token: tokens.caja,
+      cuerpo: { id_contrato: 5, meses: 1, monto: 200, medio_pago: 'PLIN', nro_operacion: 'Yp-778899' }
+    });
+    assert.equal(repetida.status, 409);
+    assert.ok(repetida.datos.errores.nro_operacion);
+
+    // Se deja al abonado con su deuda, como lo esperan las pruebas de la alerta de salida
+    const anulado = await api('POST', `/api/pagos/${r.datos.pago.id_pago}/anular`, {
+      token: tokens.gerencia, cuerpo: { motivo: 'Prueba de reutilización del n.º de operación' }
+    });
+    assert.equal(anulado.status, 200);
+    assert.equal(anulado.datos.abonado.saldo_pendiente, 250);
+  });
+
   test('CP-10 · el historial lista los 3 pagos del más reciente al más antiguo', async () => {
     // Julio (abonado 5, contrato 5 de S/ 200 que inicia hoy) paga tres veces
     for (const meses of [1, 1, 2]) {
@@ -652,6 +677,248 @@ describe('HU-05 · Comprobante digital (Sprint 2 · RN-09)', () => {
     assert.equal((await api('GET', '/api/pagos/999999/comprobante', { token: tokens.caja })).status, 404);
     assert.equal((await api('GET', '/api/pagos/999999/whatsapp', { token: tokens.caja })).status, 404);
     assert.equal((await fetch(`${urlBase}/api/pagos/1/comprobante`)).status, 401);
+  });
+});
+
+describe('HU-06 · Registro de incidentes (Sprint 3 · RN-10)', () => {
+  const registrar = (token, cuerpo) => api('POST', '/api/incidentes', { token, cuerpo });
+  let idIncidente;
+
+  test('CP-21 · registra un incidente y lo une al abonado de la placa', async () => {
+    const r = await registrar(tokens.operativo, {
+      fecha_hora: `${hoy()}T00:00`, placa: 'v4k-812', tipo: 'DANO_VEHICULO',
+      descripcion: 'Rayón en la puerta del conductor al estacionar.'
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.estado, 'ABIERTO');
+    assert.equal(r.datos.placa, 'V4K-812');
+    assert.equal(r.datos.id_abonado, 1);
+    assert.equal(r.datos.fecha_hora, `${hoy()} 00:00:00`);
+    assert.equal(r.datos.registrado_por, 'Personal de playa');
+    idIncidente = r.datos.id_incidente;
+
+    const sinPlaca = await registrar(tokens.caja, { tipo: 'RECLAMO', descripcion: 'Cliente reclama demora en la salida.' });
+    assert.equal(sinPlaca.status, 201);
+    assert.equal(sinPlaca.datos.placa, null);
+  });
+
+  test('CP-22 · valida tipo, descripción y que la fecha no sea futura', async () => {
+    const r = await registrar(tokens.caja, { fecha_hora: '2999-01-01T10:00', tipo: 'X', descripcion: 'corto' });
+    assert.equal(r.status, 400);
+    for (const campo of ['fecha_hora', 'tipo', 'descripcion']) assert.ok(r.datos.errores[campo], campo);
+    const placa = await registrar(tokens.caja, { placa: '<script>', tipo: 'OTRO', descripcion: 'Descripción suficiente.' });
+    assert.equal(placa.status, 400);
+  });
+
+  test('CP-23 · lista con filtros por placa, estado y fechas', async () => {
+    const porPlaca = await api('GET', '/api/incidentes?placa=V4K812', { token: tokens.caja });
+    assert.equal(porPlaca.status, 200);
+    assert.ok(porPlaca.datos.incidentes.length >= 1);
+    assert.ok(porPlaca.datos.incidentes.every(i => i.placa === 'V4K-812'));
+    const abiertos = await api('GET', '/api/incidentes?estado=ABIERTO', { token: tokens.caja });
+    assert.ok(abiertos.datos.incidentes.every(i => i.estado === 'ABIERTO'));
+    const otroDia = await api('GET', '/api/incidentes?desde=2020-01-01&hasta=2020-01-31', { token: tokens.caja });
+    assert.equal(otroDia.datos.total, 0);
+    const mal = await api('GET', '/api/incidentes?estado=PERDIDO', { token: tokens.caja });
+    assert.equal(mal.status, 400);
+  });
+
+  test('CP-24 · solo GERENCIA cierra el incidente y no se puede cerrar dos veces', async () => {
+    const caja = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.caja, cuerpo: { solucion: 'Se pagó la reparación.' } });
+    assert.equal(caja.status, 403);
+    const sinSolucion = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: {} });
+    assert.equal(sinSolucion.status, 400);
+    const r = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: { solucion: 'Se pagó la reparación del rayón.' } });
+    assert.equal(r.status, 200);
+    assert.equal(r.datos.estado, 'CERRADO');
+    assert.equal(r.datos.cerrado_por, 'Gerente General');
+    const otraVez = await api('POST', `/api/incidentes/${idIncidente}/cerrar`, { token: tokens.gerencia, cuerpo: { solucion: 'Otra vez.' } });
+    assert.equal(otraVez.status, 409);
+    assert.equal((await api('GET', '/api/incidentes/999999', { token: tokens.caja })).status, 404);
+  });
+});
+
+describe('HU-07 · Evidencia de video (Sprint 3 · RN-11)', () => {
+  let idIncidente;
+  const VIDEO = 'https://drive.google.com/file/d/1AbCdEf-prueba/view';
+
+  test('CP-25 · GERENCIA asocia el enlace del video a un incidente', async () => {
+    const inc = await api('POST', '/api/incidentes', {
+      token: tokens.caja, cuerpo: { placa: 'B7P-305', tipo: 'RECLAMO', descripcion: 'El abonado reclama un golpe en el espejo.' }
+    });
+    idIncidente = inc.datos.id_incidente;
+    const r = await api('POST', `/api/incidentes/${idIncidente}/evidencias`, {
+      token: tokens.gerencia, cuerpo: { url: VIDEO, descripcion: 'Cámara 2, 14:05 a 14:07' }
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.length, 1);
+    assert.equal(r.datos[0].url, VIDEO);
+    assert.equal(r.datos[0].registrado_por, 'Gerente General');
+    const detalle = await api('GET', `/api/incidentes/${idIncidente}`, { token: tokens.gerencia });
+    assert.equal(Number(detalle.datos.num_evidencias), 1);
+  });
+
+  test('CP-26 · solo GERENCIA ve y registra la evidencia', async () => {
+    for (const rol of ['caja', 'operativo']) {
+      assert.equal((await api('GET', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens[rol] })).status, 403, rol);
+      assert.equal((await api('POST', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens[rol], cuerpo: { url: VIDEO } })).status, 403, rol);
+    }
+    const lista = await api('GET', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens.gerencia });
+    assert.equal(lista.status, 200);
+  });
+
+  test('CP-27 · solo acepta enlaces https válidos', async () => {
+    for (const url of ['', 'javascript:alert(1)', 'http://drive.google.com/x', 'no es un enlace']) {
+      const r = await api('POST', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens.gerencia, cuerpo: { url } });
+      assert.equal(r.status, 400, url);
+      assert.ok(r.datos.errores.url);
+    }
+    assert.equal((await api('GET', '/api/incidentes/999999/evidencias', { token: tokens.gerencia })).status, 404);
+  });
+});
+
+describe('HU-08 · Bitácora de monitoreo (Sprint 3 · RN-12)', () => {
+  const registrar = (token, cuerpo) => api('POST', '/api/bitacora', { token, cuerpo });
+  const base = { fecha: hoy(), turno: 'MANANA', hora_inicio: '07:00', hora_fin: '13:00', camaras: '1, 2, 3, 4' };
+
+  test('CP-28 · registra el monitoreo del turno con su responsable', async () => {
+    const r = await registrar(tokens.operativo, base);
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.responsable, 'Personal de playa');
+    assert.equal(r.datos.novedad, 'SIN_NOVEDAD');
+    assert.equal(r.datos.hora_inicio, '07:00:00');
+    const conNovedad = await registrar(tokens.caja, { ...base, turno: 'TARDE', hora_inicio: '13:00', hora_fin: '19:00', novedad: 'CON_NOVEDAD', observaciones: 'Persona extraña revisando autos en la playa exterior.' });
+    assert.equal(conNovedad.status, 201);
+    const delDia = await api('GET', `/api/bitacora?fecha=${hoy()}`, { token: tokens.caja });
+    assert.equal(delDia.datos.registros.length, 2);
+    // RN-12: el mismo usuario no registra dos veces el mismo turno del mismo día
+    const repetido = await registrar(tokens.operativo, base);
+    assert.equal(repetido.status, 409);
+  });
+
+  test('CP-29 · valida horas, turno, fecha futura y observaciones si hubo novedad', async () => {
+    const r = await registrar(tokens.operativo, { fecha: '2999-01-01', turno: 'MADRUGADA', hora_inicio: '13:00', hora_fin: '07:00', camaras: '', novedad: 'CON_NOVEDAD' });
+    assert.equal(r.status, 400);
+    for (const campo of ['fecha', 'turno', 'hora_fin', 'camaras', 'observaciones']) assert.ok(r.datos.errores[campo], campo);
+    const incidente = await registrar(tokens.operativo, { ...base, turno: 'NOCHE', hora_inicio: '19:00', hora_fin: '23:00', id_incidente: 999999 });
+    assert.equal(incidente.status, 400);
+  });
+
+  test('CP-30 · reporte semanal de GERENCIA con turnos cubiertos y horas por responsable', async () => {
+    assert.equal((await api('GET', '/api/bitacora/reporte', { token: tokens.caja })).status, 403);
+    const r = await api('GET', `/api/bitacora/reporte?fecha=${hoy()}`, { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    const d = r.datos;
+    assert.equal(d.dias.length, 7);
+    assert.ok(d.desde <= hoy() && hoy() <= d.hasta);
+    assert.equal(d.turnos_cubiertos + d.turnos_sin_cubrir, 21);
+    assert.equal(d.total_registros, 2);
+    assert.equal(d.con_novedad, 1);
+    const playa = d.por_responsable.find(p => p.responsable === 'Personal de playa');
+    assert.equal(playa.horas, 6);
+    const hoyDia = d.dias.find(x => x.fecha === hoy());
+    assert.deepEqual(hoyDia.sin_cubrir, ['NOCHE']);
+  });
+});
+
+describe('HU-09 · Dashboard gerencial (Sprint 4)', () => {
+  const mes = () => hoy().slice(0, 7);
+  const sumar = lista => Math.round(lista.reduce((s, x) => s + x.total, 0) * 100) / 100;
+
+  test('CP-31 · solo GERENCIA ve el dashboard', async () => {
+    for (const rol of ['caja', 'operativo']) {
+      assert.equal((await api('GET', '/api/dashboard', { token: tokens[rol] })).status, 403, rol);
+    }
+    const r = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    assert.equal(r.datos.mes, mes());
+  });
+
+  test('CP-32 · los ingresos del mes cuadran por día, por medio y por tipo de vehículo', async () => {
+    const { datos: d } = await api('GET', `/api/dashboard?mes=${mes()}`, { token: tokens.gerencia });
+    assert.ok(d.ingresos.total > 0);
+    assert.equal(sumar(d.ingresos.por_dia), d.ingresos.total);
+    assert.equal(sumar(d.ingresos.por_medio), d.ingresos.total);
+    assert.equal(sumar(d.ingresos.por_tipo_vehiculo), d.ingresos.total);
+    // Coincide con el cuadre de caja de hoy (todos los pagos de prueba se hicieron hoy)
+    const cuadre = await api('GET', '/api/caja/cuadre', { token: tokens.gerencia });
+    assert.equal(d.ingresos.por_dia.find(x => x.fecha === hoy()).total, cuadre.datos.total);
+  });
+
+  test('CP-33 · morosidad con la fecha del último pago de cada abonado', async () => {
+    const { datos: d } = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    const listado = await api('GET', '/api/abonados', { token: tokens.gerencia });
+    const conDeuda = listado.datos.filter(a => a.saldo_pendiente > 0 || a.estado === 'VENCIDO');
+    assert.equal(d.morosidad.morosos, conDeuda.length);
+    assert.equal(d.morosidad.contratos_vigentes, listado.datos.length);
+    assert.equal(d.morosidad.lista.length, d.morosidad.morosos);
+    d.morosidad.lista.forEach((m, i, l) => {
+      assert.ok('fecha_ultimo_pago' in m);
+      if (i > 0) assert.ok(l[i - 1].saldo_pendiente >= m.saldo_pendiente);
+    });
+    assert.equal(d.ocupacion.ocupados, listado.datos.length);
+    assert.equal(d.ocupacion.ocupados + d.ocupacion.libres, d.ocupacion.total);
+  });
+
+  test('CP-34 · incidentes, salidas y bitácora del mes; mes inválido', async () => {
+    const { datos: d } = await api('GET', '/api/dashboard', { token: tokens.gerencia });
+    assert.equal(d.salidas.por_hora.length, 24);
+    assert.ok(d.salidas.total >= 3);
+    assert.equal(d.incidentes.abiertos + d.incidentes.cerrados, d.incidentes.total);
+    assert.equal(sumar(d.incidentes.por_tipo), d.incidentes.total);
+    assert.equal(d.bitacora.registros, 2);
+    const vacio = await api('GET', '/api/dashboard?mes=2020-01', { token: tokens.gerencia });
+    assert.equal(vacio.datos.ingresos.total, 0);
+    assert.equal(vacio.datos.ingresos.por_dia.length, 31);
+    assert.equal((await api('GET', '/api/dashboard?mes=2026-13', { token: tokens.gerencia })).status, 400);
+  });
+});
+
+describe('HU-10 · Reportes mensuales en PDF y Excel (Sprint 4)', () => {
+  const ExcelJS = require('exceljs');
+  const mes = () => hoy().slice(0, 7);
+  const bajar = ruta => fetch(`${urlBase}${ruta}`, { headers: { Authorization: `Bearer ${tokens.gerencia}` } });
+
+  test('CP-35 · el reporte de cobranza cuadra con el dashboard y es solo de GERENCIA', async () => {
+    assert.equal((await api('GET', '/api/reportes/cobranza', { token: tokens.caja })).status, 403);
+    const r = await api('GET', `/api/reportes/cobranza?mes=${mes()}`, { token: tokens.gerencia });
+    assert.equal(r.status, 200);
+    const dash = await api('GET', `/api/dashboard?mes=${mes()}`, { token: tokens.gerencia });
+    assert.equal(r.datos.total, dash.datos.ingresos.total);
+    assert.equal(r.datos.cantidad, dash.datos.ingresos.cantidad);
+    assert.ok(r.datos.anulados.cantidad >= 1);           // en las pruebas de HU-02 y HU-05 se anularon pagos
+    assert.ok(r.datos.pagos.every(p => p.comprobante));  // RN-09: todo pago tiene comprobante
+  });
+
+  test('CP-36 · descarga el reporte de cobranza en PDF', async () => {
+    const respuesta = await bajar(`/api/reportes/cobranza?mes=${mes()}&formato=pdf`);
+    assert.equal(respuesta.status, 200);
+    assert.equal(respuesta.headers.get('content-type'), 'application/pdf');
+    assert.match(respuesta.headers.get('content-disposition'), new RegExp(`SIGEA_cobranza_${mes()}\.pdf`));
+    const bytes = Buffer.from(await respuesta.arrayBuffer());
+    assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  });
+
+  test('CP-37 · descarga el reporte de incidentes en Excel con una fila por incidente', async () => {
+    const json = await api('GET', `/api/reportes/incidentes?mes=${mes()}`, { token: tokens.gerencia });
+    assert.ok(json.datos.total >= 2);
+    const respuesta = await bajar(`/api/reportes/incidentes?mes=${mes()}&formato=xlsx`);
+    assert.equal(respuesta.status, 200);
+    assert.match(respuesta.headers.get('content-type'), /spreadsheetml/);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(Buffer.from(await respuesta.arrayBuffer()));
+    assert.deepEqual(libro.worksheets.map(h => h.name), ['Resumen', 'Incidentes']);
+    const hoja = libro.getWorksheet('Incidentes');
+    assert.equal(hoja.getRow(3).getCell(1).value, 'N.°');
+    assert.equal(hoja.rowCount, 3 + json.datos.total);
+  });
+
+  test('CP-38 · reporte inexistente, formato o mes inválidos', async () => {
+    assert.equal((await api('GET', '/api/reportes/ventas', { token: tokens.gerencia })).status, 404);
+    assert.equal((await api('GET', '/api/reportes/cobranza?formato=docx', { token: tokens.gerencia })).status, 400);
+    assert.equal((await api('GET', '/api/reportes/incidentes?mes=2026-00', { token: tokens.gerencia })).status, 400);
+    const xlsx = await bajar('/api/reportes/cobranza?mes=2020-01&formato=xlsx');
+    assert.equal(xlsx.status, 200); // un mes sin datos también se puede exportar
   });
 });
 

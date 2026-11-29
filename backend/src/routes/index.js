@@ -24,6 +24,17 @@
    GET     /caja/cuadre?fecha=         CAJA, GERENCIA   (Sprint 2 · HU-04)
    GET     /pagos/:id/comprobante      cualquier usuario con sesión (Sprint 2 · HU-05, PDF)
    GET     /pagos/:id/whatsapp         cualquier usuario con sesión (enlace wa.me)
+   POST    /incidentes                 cualquier usuario con sesión (Sprint 3 · HU-06)
+   GET     /incidentes?desde=&hasta=&placa=&estado=   cualquier usuario con sesión
+   GET     /incidentes/:id             cualquier usuario con sesión
+   POST    /incidentes/:id/cerrar      GERENCIA         (RN-10)
+   GET     /incidentes/:id/evidencias  GERENCIA         (Sprint 3 · HU-07 · RN-11)
+   POST    /incidentes/:id/evidencias  GERENCIA         (enlace https al video)
+   POST    /bitacora                   cualquier usuario con sesión (Sprint 3 · HU-08 · RN-12)
+   GET     /bitacora?fecha=            cualquier usuario con sesión
+   GET     /bitacora/reporte?fecha=    GERENCIA         (reporte semanal)
+   GET     /dashboard?mes=             GERENCIA         (Sprint 4 · HU-09)
+   GET     /reportes/:tipo?mes=&formato=   GERENCIA     (Sprint 4 · HU-10: cobranza | incidentes; pdf | xlsx | json)
    ========================================================= */
 
 'use strict';
@@ -36,6 +47,11 @@ const abonadoController = require('../controllers/abonado.controller');
 const pagoController = require('../controllers/pago.controller');
 const salidaController = require('../controllers/salida.controller');
 const cajaController = require('../controllers/caja.controller');
+const incidenteController = require('../controllers/incidente.controller');
+const evidenciaController = require('../controllers/evidencia.controller');
+const bitacoraController = require('../controllers/bitacora.controller');
+const dashboardController = require('../controllers/dashboard.controller');
+const reporteController = require('../controllers/reporte.controller');
 
 const router = Router();
 
@@ -78,5 +94,26 @@ router.get('/alertas', salidaController.alertas);
 
 // HU-04 · Cuadre del día por medio de pago (T19). Solo quien cobra o supervisa la caja.
 router.get('/caja/cuadre', puedeEscribir, cajaController.cuadre);
+
+// HU-06 · Registro de incidentes (RN-10). Todos registran; solo GERENCIA cierra.
+router.post('/incidentes', incidenteController.registrar);
+router.get('/incidentes', incidenteController.listar);
+router.get('/incidentes/:id', incidenteController.obtener);
+router.post('/incidentes/:id/cerrar', permitirRoles(ROLES.GERENCIA), incidenteController.cerrar);
+
+// HU-07 · Evidencia de video (RN-11): solo GERENCIA la registra y la ve
+router.get('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.listar);
+router.post('/incidentes/:id/evidencias', permitirRoles(ROLES.GERENCIA), evidenciaController.registrar);
+
+// HU-08 · Bitácora de monitoreo (RN-12). Todos registran; el reporte semanal es de GERENCIA.
+router.post('/bitacora', bitacoraController.registrar);
+router.get('/bitacora', bitacoraController.delDia);
+router.get('/bitacora/reporte', permitirRoles(ROLES.GERENCIA), bitacoraController.reporte);
+
+// HU-09 · Dashboard gerencial
+router.get('/dashboard', permitirRoles(ROLES.GERENCIA), dashboardController.obtener);
+
+// HU-10 · Reportes mensuales exportables en PDF y Excel
+router.get('/reportes/:tipo', permitirRoles(ROLES.GERENCIA), reporteController.descargar);
 
 module.exports = router;

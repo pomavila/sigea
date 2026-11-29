@@ -29,11 +29,30 @@
       </button>
       <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html">Panel</a></li>
-          <li class="nav-item"><a class="nav-link" href="pages/salida.html">Control de salida</a></li>
-          <li class="nav-item" data-solo-escritura><a class="nav-link" href="pages/caja.html">Cuadre de caja</a></li>
-          <li class="nav-item"><a class="nav-link" href="pages/abonados.html">Abonados</a></li>
-          <li class="nav-item" data-solo-escritura><a class="nav-link" href="pages/registro-abonado.html">Nuevo abonado</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html">Panel</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Cobranza</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="pages/abonados.html">Abonados</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="pages/registro-abonado.html">Nuevo abonado</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="pages/caja.html">Cuadre de caja</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="pages/salida.html">Control de salida</a></li>
+              <li><a class="dropdown-item" href="pages/incidentes.html">Incidentes</a></li>
+              <li><a class="dropdown-item" href="pages/bitacora.html">Bitácora de monitoreo</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown" data-solo-gerencia>
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Gerencia</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="pages/dashboard.html">Dashboard</a></li>
+              <li><a class="dropdown-item" href="pages/reportes.html">Reportes</a></li>
+            </ul>
+          </li>
         </ul>
         <div class="d-flex align-items-center gap-3 text-white py-2 py-md-0">
           <span class="small">
@@ -142,6 +161,9 @@
         </div>
 
         <div class="d-grid gap-2">
+          <a class="btn btn-sigea py-2" href="pages/dashboard.html" data-solo-gerencia>
+            <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard gerencial
+          </a>
           <a class="btn btn-danger py-2" href="pages/salida.html">
             <i class="bi bi-sign-stop-fill me-1" aria-hidden="true"></i>Control de salida
           </a>
