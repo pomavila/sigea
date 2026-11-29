@@ -89,7 +89,9 @@ const INCIDENTES = (() => {
       el('td', {},
         el('div', { className: 'fw-semibold text-nowrap', text: inc.placa || '—' }),
         inc.abonado ? el('div', { className: 'small text-muted', text: inc.abonado }) : null),
-      el('td', { text: SIGEA.TIPOS_INCIDENTE[inc.tipo] || inc.tipo }),
+      el('td', {}, SIGEA.TIPOS_INCIDENTE[inc.tipo] || inc.tipo,
+        inc.num_evidencias > 0 && SIGEA.sesion.tieneRol('GERENCIA')
+          ? el('span', { className: 'ms-1 text-danger', title: 'Tiene video' }, icono('camera-video-fill')) : null),
       el('td', { className: 'd-none d-md-table-cell small text-truncate', style: 'max-width: 16rem', text: inc.descripcion }),
       el('td', {}, insigniaEstado(inc.estado)),
       el('td', { className: 'text-end' },
