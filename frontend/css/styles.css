@@ -239,6 +239,12 @@ body {
   body { background: #fff; }
 }
 
+/* 14. Dashboard gerencial (Sprint 4 · HU-09) */
+.sigea-grafico {
+  position: relative;
+  height: 15rem;
+}
+
 /* 10. Celulares (menos de 576 px) */
 @media (max-width: 575.98px) {
   /* Evita que iOS haga zoom al tocar un campo (lo hace si la letra es < 16 px) */
