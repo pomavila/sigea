@@ -113,4 +113,4 @@ async function datosDelMes(mesTexto) {
   };
 }
 
-module.exports = { rangoDelMes, resumirIngresos, datosDelMes };
+module.exports = { rangoDelMes, resumirIngresos, datosDelMes, morosidad };

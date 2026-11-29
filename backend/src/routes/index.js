@@ -34,6 +34,7 @@
    GET     /bitacora?fecha=            cualquier usuario con sesión
    GET     /bitacora/reporte?fecha=    GERENCIA         (reporte semanal)
    GET     /dashboard?mes=             GERENCIA         (Sprint 4 · HU-09)
+   GET     /reportes/:tipo?mes=&formato=   GERENCIA     (Sprint 4 · HU-10: cobranza | incidentes; pdf | xlsx | json)
    ========================================================= */
 
 'use strict';
@@ -50,6 +51,7 @@ const incidenteController = require('../controllers/incidente.controller');
 const evidenciaController = require('../controllers/evidencia.controller');
 const bitacoraController = require('../controllers/bitacora.controller');
 const dashboardController = require('../controllers/dashboard.controller');
+const reporteController = require('../controllers/reporte.controller');
 
 const router = Router();
 
@@ -110,5 +112,8 @@ router.get('/bitacora/reporte', permitirRoles(ROLES.GERENCIA), bitacoraControlle
 
 // HU-09 · Dashboard gerencial
 router.get('/dashboard', permitirRoles(ROLES.GERENCIA), dashboardController.obtener);
+
+// HU-10 · Reportes mensuales exportables en PDF y Excel
+router.get('/reportes/:tipo', permitirRoles(ROLES.GERENCIA), reporteController.descargar);
 
 module.exports = router;
