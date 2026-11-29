@@ -429,6 +429,31 @@ describe('HU-02 · Pagos y saldo', () => {
     assert.equal(otraVez.status, 409);
   });
 
+  test('RN-08 · al anular un pago su n.º de operación queda libre y se normaliza al registrarlo', async () => {
+    // La misma constancia de Yape del pago anulado, escrita con minúsculas y espacios
+    const r = await api('POST', '/api/pagos', {
+      token: tokens.caja,
+      cuerpo: { id_contrato: 4, meses: 1, monto: 250, medio_pago: 'YAPE', nro_operacion: ' yp-778 899 ' }
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.pago.nro_operacion, 'YP-778899');
+
+    // Escrita de otra forma sigue siendo la misma constancia: no se acepta en otro pago
+    const repetida = await api('POST', '/api/pagos', {
+      token: tokens.caja,
+      cuerpo: { id_contrato: 5, meses: 1, monto: 200, medio_pago: 'PLIN', nro_operacion: 'Yp-778899' }
+    });
+    assert.equal(repetida.status, 409);
+    assert.ok(repetida.datos.errores.nro_operacion);
+
+    // Se deja al abonado con su deuda, como lo esperan las pruebas de la alerta de salida
+    const anulado = await api('POST', `/api/pagos/${r.datos.pago.id_pago}/anular`, {
+      token: tokens.gerencia, cuerpo: { motivo: 'Prueba de reutilización del n.º de operación' }
+    });
+    assert.equal(anulado.status, 200);
+    assert.equal(anulado.datos.abonado.saldo_pendiente, 250);
+  });
+
   test('CP-10 · el historial lista los 3 pagos del más reciente al más antiguo', async () => {
     // Julio (abonado 5, contrato 5 de S/ 200 que inicia hoy) paga tres veces
     for (const meses of [1, 1, 2]) {

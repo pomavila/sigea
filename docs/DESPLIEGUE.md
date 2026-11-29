@@ -89,7 +89,7 @@ npm run db:migrar -- 004_incidente.sql 005_evidencia_incidente.sql 006_bitacora_
 npm run db:migrar:nube -- 004_incidente.sql 005_evidencia_incidente.sql 006_bitacora_monitoreo.sql   # base de Aiven
 ```
 
-Las migraciones 002 a 006 se pueden volver a ejecutar sin error (usan `CREATE TABLE IF NOT EXISTS`); la 001 modifica la tabla `pago` y se aplica una sola vez.
+Las migraciones 002 a 007 se pueden volver a ejecutar sin error (usan `CREATE TABLE IF NOT EXISTS`); la 001 modifica la tabla `pago` y se aplica una sola vez.
 
 | Sprint | Migraciones |
 |--------|-------------|
@@ -97,6 +97,7 @@ Las migraciones 002 a 006 se pueden volver a ejecutar sin error (usan `CREATE TA
 | 2 | `002_alerta_salida.sql`, `003_comprobante.sql` |
 | 3 | `004_incidente.sql`, `005_evidencia_incidente.sql`, `006_bitacora_monitoreo.sql` |
 | 4 | Ninguna (el dashboard y los reportes solo leen datos) |
+| Revisión final | `007_operacion_vigente.sql` (el n.º de operación de un pago anulado queda libre) |
 
 ## Problemas frecuentes
 

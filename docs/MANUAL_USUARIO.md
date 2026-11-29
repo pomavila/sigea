@@ -69,6 +69,8 @@ Gerencia abre el incidente con **Ver** para:
 
 ## 6. Preguntas frecuentes
 
-- **"Ese número de operación ya fue registrado"**: el n.° ya se usó en otro pago; revisar la constancia del abonado.
+- **"Ese número de operación ya fue registrado en otro pago vigente"**: esa constancia ya se usó; revisar la constancia del abonado. Si el pago anterior se registró mal, gerencia lo anula y el número queda libre para registrarlo bien.
+- **¿Cómo se comprueba que el Yape o Plin llegó?** SIGEA no se conecta con los bancos. Al cerrar la caja, abrir el **Cuadre de caja**: cada pago digital aparece con su n.° de operación y monto; compararlos con los movimientos del día en la app de Yape o Plin del negocio. Si alguno no aparece en la app, gerencia anula el pago.
+- **¿Se puede pagar medio mes?** No: cada pago cubre meses completos (de 1 a 12) y el monto debe ser exactamente meses × tarifa, para que el periodo pagado y la deuda se calculen sin errores.
 - **"Sesión vencida"**: pasaron 8 horas; volver a ingresar.
 - **El sistema tarda en abrir la primera vez del día**: el servidor gratuito se "despierta" en unos 50 segundos.

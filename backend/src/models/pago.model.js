@@ -84,9 +84,9 @@ async function registrar({ id_contrato, meses, monto, medio_pago, nro_operacion,
       };
     });
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY' && (error.sqlMessage || '').includes('uq_pago_nro_operacion')) {
-      throw new ErrorApi(409, 'Ese número de operación ya fue registrado en otro pago.', {
-        nro_operacion: 'Ese número de operación ya fue registrado en otro pago.'
+    if (error.code === 'ER_DUP_ENTRY' && /uq_pago_(operacion_vigente|nro_operacion)/.test(error.sqlMessage || '')) {
+      throw new ErrorApi(409, 'Ese número de operación ya fue registrado en otro pago vigente.', {
+        nro_operacion: 'Ese número de operación ya fue registrado en otro pago vigente.'
       });
     }
     throw error;

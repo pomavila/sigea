@@ -138,8 +138,13 @@ CREATE TABLE pago (
     fecha_anulacion   DATETIME      NULL,
     motivo_anulacion  VARCHAR(200)  NULL,
 
+    -- RN-08: el n.º de operación no se repite entre los pagos VIGENTES. Si un pago
+    -- se anula, su número queda libre para registrar el pago correcto (migración 007).
+    operacion_vigente VARCHAR(30)
+        GENERATED ALWAYS AS (IF(estado = 'REGISTRADO', nro_operacion, NULL)) STORED,
+
     CONSTRAINT pk_pago PRIMARY KEY (id_pago),
-    CONSTRAINT uq_pago_nro_operacion UNIQUE (nro_operacion),  -- MySQL permite varios NULL
+    CONSTRAINT uq_pago_operacion_vigente UNIQUE (operacion_vigente),  -- MySQL permite varios NULL
     CONSTRAINT ck_pago_monto    CHECK (monto > 0),
     CONSTRAINT ck_pago_periodo  CHECK (periodo_hasta >= periodo_desde),
     CONSTRAINT fk_pago_contrato FOREIGN KEY (id_contrato) REFERENCES contrato (id_contrato)
