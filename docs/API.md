@@ -1,4 +1,4 @@
-# API REST de SIGEA · Sprints 1 a 3
+# API REST de SIGEA · Sprints 1 a 4
 
 Todas las rutas empiezan con `/api`. En desarrollo: `http://localhost:3000/api`.
 
@@ -66,6 +66,9 @@ El token se obtiene en el inicio de sesión y dura 8 horas (RN-06).
 | POST | `/bitacora` | con sesión | Sprint 3 · HU-08: registra el monitoreo de un turno (RN-12) |
 | GET | `/bitacora?fecha=` | con sesión | Sprint 3 · HU-08: monitoreo de un día |
 | GET | `/bitacora/reporte?fecha=` | GERENCIA | Sprint 3 · HU-08: reporte de la semana (lunes a domingo) |
+| GET | `/dashboard?mes=AAAA-MM` | GERENCIA | Sprint 4 · HU-09: indicadores del mes (ingresos, ocupación, salidas por hora, morosos, incidentes) |
+| GET | `/reportes/cobranza?mes=&formato=` | GERENCIA | Sprint 4 · HU-10: reporte de cobranza en `pdf`, `xlsx` o `json` |
+| GET | `/reportes/incidentes?mes=&formato=` | GERENCIA | Sprint 4 · HU-10: reporte de incidentes en `pdf`, `xlsx` o `json` |
 
 ## Ejemplos
 
@@ -236,4 +239,9 @@ Si la placa es de un abonado con contrato vigente, el incidente queda unido a es
 ```
 
 Responde `409` si el mismo usuario ya registró ese turno de ese día (RN-12).
+
+### GET /reportes/cobranza?mes=2026-12&formato=xlsx (Sprint 4 · HU-10)
+
+Descarga el archivo (`Content-Disposition: attachment; filename="SIGEA_cobranza_2026-12.xlsx"`).
+Con `formato=json` (o sin `formato`) devuelve los datos del reporte, que la pantalla *Reportes* usa como resumen.
 

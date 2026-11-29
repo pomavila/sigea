@@ -118,6 +118,17 @@ y que pueda pagar sin efectivo y recibir su comprobante.
 - **HU-07: Evidencia de video**: enlace al clip del DVR por incidente, solo para GERENCIA (RN-11). Guía en `docs/GUIA_EVIDENCIA_VIDEO.md`.
 - **HU-08: Bitácora de monitoreo**: registro por turno y reporte semanal para GERENCIA (RN-12).
 
+### Sprint 4
+
+**Periodo:** 30/11/2026 al 06/12/2026
+
+**Objetivo del Sprint:** dar al Gerente un dashboard y reportes exportables para decidir con datos.
+
+- **HU-09: Dashboard gerencial**: ingresos, ocupación, morosidad con fecha del último pago, salidas por hora e incidentes.
+- **HU-10: Reportes exportables**: cobranza e incidentes del mes en PDF y Excel.
+
+Manual de usuario: `docs/MANUAL_USUARIO.md` · Lista de seguridad: `docs/AUDITORIA_SEGURIDAD.md`.
+
 Publicación en la nube: ver `docs/DESPLIEGUE.md`.
 
 ## 7. Estructura del proyecto
@@ -437,6 +448,11 @@ Funcionalidades implementadas:
 - En el detalle, GERENCIA agrega el enlace del video de la cámara.
 - Menú **Operación → Bitácora de monitoreo**: registro por turno; GERENCIA ve el reporte semanal.
 - Si ya tienes la base con datos, ejecuta una vez las migraciones `004`, `005` y `006` en ese orden.
+
+**Sprint 4 · HU-09 y HU-10: Dashboard y reportes (solo GERENCIA)**
+
+- Menú **Gerencia → Dashboard**: indicadores y gráficos del mes (Chart.js).
+- Menú **Gerencia → Reportes**: cobranza e incidentes del mes en PDF y Excel.
 
 La descripción de cada ruta de la API está en `docs/API.md`.
 La colección de Postman del Sprint 2 está en `docs/SIGEA-Sprint2.postman_collection.json`.
