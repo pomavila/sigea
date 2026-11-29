@@ -713,6 +713,45 @@ describe('HU-06 · Registro de incidentes (Sprint 3 · RN-10)', () => {
   });
 });
 
+describe('HU-07 · Evidencia de video (Sprint 3 · RN-11)', () => {
+  let idIncidente;
+  const VIDEO = 'https://drive.google.com/file/d/1AbCdEf-prueba/view';
+
+  test('CP-25 · GERENCIA asocia el enlace del video a un incidente', async () => {
+    const inc = await api('POST', '/api/incidentes', {
+      token: tokens.caja, cuerpo: { placa: 'B7P-305', tipo: 'RECLAMO', descripcion: 'El abonado reclama un golpe en el espejo.' }
+    });
+    idIncidente = inc.datos.id_incidente;
+    const r = await api('POST', `/api/incidentes/${idIncidente}/evidencias`, {
+      token: tokens.gerencia, cuerpo: { url: VIDEO, descripcion: 'Cámara 2, 14:05 a 14:07' }
+    });
+    assert.equal(r.status, 201);
+    assert.equal(r.datos.length, 1);
+    assert.equal(r.datos[0].url, VIDEO);
+    assert.equal(r.datos[0].registrado_por, 'Gerente General');
+    const detalle = await api('GET', `/api/incidentes/${idIncidente}`, { token: tokens.gerencia });
+    assert.equal(Number(detalle.datos.num_evidencias), 1);
+  });
+
+  test('CP-26 · solo GERENCIA ve y registra la evidencia', async () => {
+    for (const rol of ['caja', 'operativo']) {
+      assert.equal((await api('GET', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens[rol] })).status, 403, rol);
+      assert.equal((await api('POST', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens[rol], cuerpo: { url: VIDEO } })).status, 403, rol);
+    }
+    const lista = await api('GET', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens.gerencia });
+    assert.equal(lista.status, 200);
+  });
+
+  test('CP-27 · solo acepta enlaces https válidos', async () => {
+    for (const url of ['', 'javascript:alert(1)', 'http://drive.google.com/x', 'no es un enlace']) {
+      const r = await api('POST', `/api/incidentes/${idIncidente}/evidencias`, { token: tokens.gerencia, cuerpo: { url } });
+      assert.equal(r.status, 400, url);
+      assert.ok(r.datos.errores.url);
+    }
+    assert.equal((await api('GET', '/api/incidentes/999999/evidencias', { token: tokens.gerencia })).status, 404);
+  });
+});
+
 describe('Errores generales', () => {
   test('un JSON mal escrito responde 400, no 500', async () => {
     const respuesta = await fetch(urlBase + '/api/auth/login', {
