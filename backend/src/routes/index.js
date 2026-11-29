@@ -24,6 +24,10 @@
    GET     /caja/cuadre?fecha=         CAJA, GERENCIA   (Sprint 2 · HU-04)
    GET     /pagos/:id/comprobante      cualquier usuario con sesión (Sprint 2 · HU-05, PDF)
    GET     /pagos/:id/whatsapp         cualquier usuario con sesión (enlace wa.me)
+   POST    /incidentes                 cualquier usuario con sesión (Sprint 3 · HU-06)
+   GET     /incidentes?desde=&hasta=&placa=&estado=   cualquier usuario con sesión
+   GET     /incidentes/:id             cualquier usuario con sesión
+   POST    /incidentes/:id/cerrar      GERENCIA         (RN-10)
    ========================================================= */
 
 'use strict';
@@ -36,6 +40,7 @@ const abonadoController = require('../controllers/abonado.controller');
 const pagoController = require('../controllers/pago.controller');
 const salidaController = require('../controllers/salida.controller');
 const cajaController = require('../controllers/caja.controller');
+const incidenteController = require('../controllers/incidente.controller');
 
 const router = Router();
 
@@ -78,5 +83,11 @@ router.get('/alertas', salidaController.alertas);
 
 // HU-04 · Cuadre del día por medio de pago (T19). Solo quien cobra o supervisa la caja.
 router.get('/caja/cuadre', puedeEscribir, cajaController.cuadre);
+
+// HU-06 · Registro de incidentes (RN-10). Todos registran; solo GERENCIA cierra.
+router.post('/incidentes', incidenteController.registrar);
+router.get('/incidentes', incidenteController.listar);
+router.get('/incidentes/:id', incidenteController.obtener);
+router.post('/incidentes/:id/cerrar', permitirRoles(ROLES.GERENCIA), incidenteController.cerrar);
 
 module.exports = router;
