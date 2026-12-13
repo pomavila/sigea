@@ -1,0 +1,43 @@
+/* =========================================================
+   SIGEA · Estilos propios de la pantalla Registro de abonado (T03)
+   Los estilos comunes (colores, tarjetas, botones, campos) están
+   en styles.css, que se carga antes que este archivo.
+   ========================================================= */
+
+/* Círculo con el número de sección (1, 2, 3) */
+.sigea-paso {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--sigea-primario);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+/* Zona de botones
+   PC: alineados a la derecha.
+   Celular: ocupan todo el ancho y quedan fijos abajo (fácil de tocar con el pulgar). */
+.sigea-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Media query: solo se aplica en pantallas de menos de 576 px (celulares) */
+@media (max-width: 575.98px) {
+  .sigea-acciones {
+    position: sticky;
+    bottom: 0;
+    background-color: var(--sigea-fondo);
+    padding: 0.75rem 0;
+    flex-direction: column-reverse; /* "Guardar" queda arriba, "Limpiar" debajo */
+  }
+
+  .sigea-acciones .btn {
+    width: 100%;
+    padding: 0.75rem;
+  }
+}

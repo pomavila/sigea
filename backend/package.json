@@ -1,0 +1,32 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "test": "node --test",
+    "db:reset": "node scripts/db-reset.js",
+    "usuario:crear": "node scripts/crear-usuario.js",
+    "db:nube": "node --env-file=.env.nube scripts/db-reset.js",
+    "db:migrar": "node scripts/db-migrar.js",
+    "db:migrar:nube": "node --env-file=.env.nube scripts/db-migrar.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "API REST de SIGEA - Sistema de Gestión de Estacionamiento y Abonados",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "exceljs": "4.4.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6",
+    "pdfkit": "0.20.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

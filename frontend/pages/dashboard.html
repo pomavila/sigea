@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<!--
+  SIGEA - Sistema de Gestión de Estacionamiento y Abonados
+  UNICENTRO CAJAMARCA S.A.C. (Huancayo)
+  Sprint 4 · HU-09 Dashboard gerencial · Tarea T38
+  Pantalla: indicadores y gráficos del mes para la Gerencia
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIGEA · Dashboard gerencial</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231F3864'/%3E%3Ctext x='8' y='12' font-size='10' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../css/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ============ BARRA SUPERIOR ============ -->
+  <nav class="navbar navbar-expand-md navbar-dark sigea-navbar">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="../index.html">
+        <i class="bi bi-p-square-fill me-2" aria-hidden="true"></i>SIGEA
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+              aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="../index.html">Panel</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Cobranza</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="abonados.html">Abonados</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="registro-abonado.html">Nuevo abonado</a></li>
+              <li data-solo-escritura><a class="dropdown-item" href="caja.html">Cuadre de caja</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Operación</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="salida.html">Control de salida</a></li>
+              <li><a class="dropdown-item" href="incidentes.html">Incidentes</a></li>
+              <li><a class="dropdown-item" href="bitacora.html">Bitácora de monitoreo</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown" data-solo-gerencia>
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Gerencia</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="dashboard.html">Dashboard</a></li>
+              <li><a class="dropdown-item" href="reportes.html">Reportes</a></li>
+            </ul>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center gap-3 text-white py-2 py-md-0">
+          <span class="small">
+            <i class="bi bi-person-circle me-1" aria-hidden="true"></i><span id="usuarioNombre"></span>
+            · <span id="usuarioRol"></span>
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-light" id="btnSalir">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Salir
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+
+    <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+      <div>
+        <h1 class="h3 sigea-titulo mb-1">Dashboard gerencial</h1>
+        <p class="text-muted mb-0">Ingresos, ocupación, morosidad e incidentes del mes.</p>
+      </div>
+      <div class="d-flex align-items-center gap-2 sigea-no-imprimir">
+        <label for="mes" class="form-label mb-0 small text-muted">Mes</label>
+        <input type="month" class="form-control" id="mes" style="width: 11rem;">
+        <button type="button" class="btn btn-outline-sigea text-nowrap" id="btnImprimir">
+          <i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir
+        </button>
+      </div>
+    </header>
+
+    <div id="alerta" class="alert d-none" role="alert" aria-live="polite"></div>
+
+    <!-- ============ INDICADORES ============ -->
+    <section class="row g-3 mb-4" aria-label="Indicadores del mes">
+      <div class="col-6 col-lg-3">
+        <div class="card sigea-card sigea-indicador h-100">
+          <div class="card-body">
+            <div class="text-muted small"><i class="bi bi-cash-stack me-1" aria-hidden="true"></i>Ingresos del mes (abonados)</div>
+            <div class="valor" id="kpiIngresos">–</div>
+            <div class="small text-muted" id="kpiIngresosDet"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card sigea-card sigea-indicador es-rojo h-100">
+          <div class="card-body">
+            <div class="text-muted small"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>Abonados morosos</div>
+            <div class="valor" id="kpiMorosos">–</div>
+            <div class="small text-muted" id="kpiMorososDet"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card sigea-card sigea-indicador es-verde h-100">
+          <div class="card-body">
+            <div class="text-muted small"><i class="bi bi-grid-3x3-gap me-1" aria-hidden="true"></i>Ocupación de espacios</div>
+            <div class="valor" id="kpiOcupacion">–</div>
+            <div class="small text-muted" id="kpiOcupacionDet"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card sigea-card sigea-indicador es-amarillo h-100">
+          <div class="card-body">
+            <div class="text-muted small"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Incidentes del mes</div>
+            <div class="valor" id="kpiIncidentes">–</div>
+            <div class="small text-muted" id="kpiIncidentesDet"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GRÁFICOS ============ -->
+    <div class="row g-4 mb-4">
+      <section class="col-12 col-lg-8">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-bar-chart-fill" aria-hidden="true"></i> Ingresos por día</div>
+          <div class="card-body"><div class="sigea-grafico"><canvas id="graficoDias" role="img" aria-label="Ingresos de abonados por día del mes"></canvas></div></div>
+        </div>
+      </section>
+      <section class="col-12 col-lg-4">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-wallet2" aria-hidden="true"></i> Ingresos por medio de pago</div>
+          <div class="card-body"><div class="sigea-grafico"><canvas id="graficoMedios" role="img" aria-label="Ingresos por medio de pago"></canvas></div></div>
+        </div>
+      </section>
+      <section class="col-12 col-lg-8">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-clock-history" aria-hidden="true"></i> Movimiento en la salida por hora</div>
+          <div class="card-body">
+            <div class="sigea-grafico"><canvas id="graficoHoras" role="img" aria-label="Consultas de placas en la salida por hora del día"></canvas></div>
+            <p class="small text-muted mb-0 mt-2" id="notaSalidas"></p>
+          </div>
+        </div>
+      </section>
+      <section class="col-12 col-lg-4">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Incidentes por tipo</div>
+          <div class="card-body"><div class="sigea-grafico"><canvas id="graficoIncidentes" role="img" aria-label="Incidentes del mes por tipo"></canvas></div></div>
+        </div>
+      </section>
+      <section class="col-12 col-lg-6">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i> Ocupación por tipo de espacio</div>
+          <div class="card-body" id="ocupacionTipos"></div>
+        </div>
+      </section>
+      <section class="col-12 col-lg-6">
+        <div class="card sigea-card h-100">
+          <div class="card-header"><i class="bi bi-car-front" aria-hidden="true"></i> Ingresos por tipo de vehículo</div>
+          <div class="card-body" id="ingresosVehiculo"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ MOROSOS ============ -->
+    <section class="card sigea-card mb-3">
+      <div class="card-header">
+        <i class="bi bi-person-exclamation" aria-hidden="true"></i> Abonados con deuda
+        <span class="badge text-bg-danger ms-auto" id="saldoMorosos"></span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover sigea-tabla mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Abonado</th>
+              <th scope="col">Placa</th>
+              <th scope="col" class="d-none d-md-table-cell">Espacio</th>
+              <th scope="col" class="text-end">Meses</th>
+              <th scope="col" class="text-end">Deuda</th>
+              <th scope="col">Último pago</th>
+              <th scope="col" class="d-none d-lg-table-cell">Pagado hasta</th>
+            </tr>
+          </thead>
+          <tbody id="tablaMorosos">
+            <tr><td colspan="7" class="text-center text-muted py-4">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p class="small text-muted">Los ingresos de clientes por hora los registra el parquímetro, que no está conectado a SIGEA; este dashboard muestra los ingresos de abonados.</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/sigea.js"></script>
+  <script src="../js/dashboard.js"></script>
+</body>
+</html>
